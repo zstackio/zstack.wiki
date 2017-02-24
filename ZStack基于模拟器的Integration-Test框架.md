@@ -371,5 +371,159 @@ spring DSL提供的内置函数定义在[SpringSpec.groovy](https://github.com/z
     }
 ```
 
+```
+└── env
+    ├── account
+    │   ├── (field required) name
+    │   └── (field required) password
+    ├── cephBackupStorage
+    │   ├── (field optional) availableCapacity
+    │   ├── (field optional) description
+    │   ├── (field optional) totalCapacity
+    │   ├── (field required) fsid
+    │   ├── (field required) monUrls
+    │   ├── (field required) name
+    │   └── (field required) url
+    ├── diskOffering
+    │   ├── (field optional) allocatorStrategy
+    │   ├── (field optional) description
+    │   ├── (field required) diskSize
+    │   ├── (field required) name
+    │   └── (method) useAccount
+    ├── instanceOffering
+    │   ├── (field optional) allocatorStrategy
+    │   ├── (field optional) cpu
+    │   ├── (field optional) description
+    │   ├── (field optional) memory
+    │   ├── (field required) name
+    │   └── (method) useAccount
+    ├── sftpBackupStorage
+    │   ├── (field optional) availableCapacity
+    │   ├── (field optional) description
+    │   ├── (field optional) totalCapacity
+    │   ├── (field required) name
+    │   └── (field required) url
+    ├── vm
+    │   ├── (field optional) description
+    │   ├── (field required) name
+    │   ├── (method) useAccount
+    │   ├── (method) useCluster
+    │   ├── (method) useDefaultL3Network
+    │   ├── (method) useDiskOfferings
+    │   ├── (method) useHost
+    │   ├── (method) useImage
+    │   ├── (method) useInstanceOffering
+    │   ├── (method) useL3Networks
+    │   └── (method) useRootDiskOffering
+    └── zone
+        ├── (field optional) description
+        ├── (field required) name
+        ├── cephPrimaryStorage
+        │   ├── (field optional) availableCapacity
+        │   ├── (field optional) description
+        │   ├── (field optional) totalCapacity
+        │   ├── (field required) fsid
+        │   ├── (field required) monUrls
+        │   ├── (field required) name
+        │   └── (field required) url
+        ├── cluster
+        │   ├── (field optional) description
+        │   ├── (field required) hypervisorType
+        │   ├── (field required) name
+        │   └── kvm
+        │       ├── (field optional) description
+        │       ├── (field optional) managementIp
+        │       ├── (field optional) totalCpu
+        │       ├── (field optional) totalMem
+        │       ├── (field optional) usedCpu
+        │       ├── (field optional) usedMem
+        │       ├── (field required) name
+        │       ├── (field required) password
+        │       └── (field required) username
+        ├── eip
+        │   ├── (field optional) description
+        │   ├── (field optional) requiredIp
+        │   ├── (field required) name
+        │   ├── (method) useAccount
+        │   ├── (method) useVip
+        │   └── (method) useVmNic
+        ├── l2NoVlanNetwork
+        │   ├── (field optional) description
+        │   ├── (field required) name
+        │   └── (field required) physicalInterface
+        ├── l2VlanNetwork
+        │   ├── (field optional) description
+        │   ├── (field required) name
+        │   ├── (field required) physicalInterface
+        │   └── (field required) vlan
+        ├── lb
+        │   ├── (field optional) description
+        │   ├── (field required) name
+        │   ├── (method) useAccount
+        │   ├── (method) useVip
+        │   └── listener
+        │       ├── (field optional) description
+        │       ├── (field required) instancePort
+        │       ├── (field required) loadBalancerPort
+        │       ├── (field required) name
+        │       ├── (field required) protocol
+        │       └── (method) useAccount
+        ├── localPrimaryStorage
+        │   ├── (field optional) availableCapacity
+        │   ├── (field optional) description
+        │   ├── (field optional) totalCapacity
+        │   ├── (field required) name
+        │   └── (field required) url
+        ├── nfsPrimaryStorage
+        │   ├── (field optional) availableCapacity
+        │   ├── (field optional) description
+        │   ├── (field optional) totalCapacity
+        │   ├── (field required) name
+        │   └── (field required) url
+        ├── portForwarding
+        │   ├── (field optional) allowedCidr
+        │   ├── (field optional) description
+        │   ├── (field required) name
+        │   ├── (field required) privatePortEnd
+        │   ├── (field required) privatePortStart
+        │   ├── (field required) protocolType
+        │   ├── (field required) vipPortEnd
+        │   ├── (field required) vipPortStart
+        │   ├── (method) useAccount
+        │   ├── (method) useVip
+        │   └── (method) useVmNic
+        ├── securityGroup
+        │   ├── (field optional) description
+        │   ├── (field required) name
+        │   ├── (method) useAccount
+        │   ├── (method) useL3Network
+        │   ├── (method) useVmNic
+        │   └── rule
+        │       ├── (field optional) allowedCidr
+        │       ├── (field required) endPort
+        │       ├── (field required) protocol
+        │       ├── (field required) startPort
+        │       └── (field required) type
+        ├── smpPrimaryStorage
+        │   ├── (field optional) availableCapacity
+        │   ├── (field optional) description
+        │   ├── (field optional) totalCapacity
+        │   ├── (field required) name
+        │   └── (field required) url
+        └── virtualRouterOffering
+            ├── (field optional) allocatorStrategy
+            ├── (field optional) cpu
+            ├── (field optional) description
+            ├── (field optional) isDefault
+            ├── (field optional) memory
+            ├── (field optional) publicL3Network
+            ├── (field required) managementL3Network
+            ├── (field required) name
+            ├── (method) useAccount
+            ├── (method) useImage
+            ├── (method) useManagementL3Network
+            └── (method) usePublicL3Network
+```
+
 
 
