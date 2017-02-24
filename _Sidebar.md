@@ -1,2 +1,1 @@
-[ZStack基于模拟器的Integration Test框架](https://github.com/zstackio/zstack/wiki/ZStack%E5%9F%BA%E4%BA%8E%E6%A8%A1%E6%8B%9F%E5%99%A8%E7%9A%84Integration-Test%E6%A1%86%E6%9E%B6)
-+[[ZStack基于模拟器的Integration Test框架|前言]]
+ 
