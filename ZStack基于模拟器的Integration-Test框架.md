@@ -322,7 +322,9 @@ ZStack采用Spring框架，通过XML文件配置和管理要加载的服务和�
     ]
 ```
 
-核心服务是一个最小可用ZStack所需要的服务，但他们之间大多并不相互依赖，例如`ZoneManager.xml`并不依赖于`HostManager.xml`。当开发人员想细粒度的控制系统加载的服务，可以通过将`INCLUDE_CORE_SERVICES`变量设置成false以组织spring DSL自动加载核心服务，例如：
+> 核心服务是指 提供一个基础IaaS环境所需要的服务，并非指启动ZStack进程所需要的服务。例如我们完全可以启动一个不包含VmInstanceManager.xml（虚拟机服务）的ZStack进程，它仍然工作，例如可以提供物理机相关的API，但不能提供虚拟机相关API（因为虚拟机服务没有加载）。
+
+核心服务之间大多并不相互依赖，例如`ZoneManager.xml`并不依赖于`HostManager.xml`。当开发人员想细粒度的控制系统加载的服务，可以通过将`INCLUDE_CORE_SERVICES`变量设置成false以组织spring DSL自动加载核心服务，例如：
 
 ```groovy
     @Override
