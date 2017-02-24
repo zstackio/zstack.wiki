@@ -344,9 +344,11 @@ spring DSL提供的内置函数定义在[SpringSpec.groovy](https://github.com/z
 绝大部分Integreation Test需要构建测试环境，例如要测试停止虚拟机，首先需要一个已经创建好的虚拟机，而创建一个虚拟机又必须事先创建好物理机、主存储、镜像、网络等资源。为了将开发者从构建环境的重复劳动中解放出来，Integreation Test框架提供env DSL帮助自动创建环境，先看一个例子：
 
 ```groovy
+    EnvSpec myenv
+
     @Override
     void environment() {
-        EnvSpec env = env {
+        myenv = env {
             zone {
                 name = "zone"
 
@@ -370,6 +372,66 @@ spring DSL提供的内置函数定义在[SpringSpec.groovy](https://github.com/z
         }
     }
 ```
+
+在这个例子中，我们通过env DSL描述了一个环境，里面包含zone、l2NoVlanNetwork、l3Network、ip共4个资源。这里`env()`函数是env DSL的入口，用于创建一个`EnvSpec`对象，开发者可以直接调用其`create()`方法部署整个环境：
+
+```groovy
+  @Override
+  void test() {
+     myenv.create()
+  }
+```
+
+env DSL语法中每个资源可以包含三种成员：
+
+1. 参数：用于创建该资源的参数，例如`name = "zone"`就指定了创建该zone的name参数
+2. 子资源：例如l2NoVlanNetwork包含在zone中，它就是zone的一个子资源
+3. 函数：通常用于引用其它资源或关联其它资源
+
+当`create()`函数调用时，测试框架会遍历env DSL定义的资源树，并调用相应资源的SDK API进行创建，例如zone就会使用SDK中的[CreateZoneAction](https://github.com/zstackio/zstack/blob/master/sdk/src/main/java/org/zstack/sdk/CreateZoneAction.java)进行创建。所以env DSL实质是为不同资源在SDK中的Create Action的参数赋值。例如zone资源包含`name`和`description`两个参数就对应了CreateZoneAction的name和description参数。
+
+当一个资源被包含在另一个资源的描述中时，被包含的资源称为子资源，例如上例中l2NoVlanNetwork是zone的子资源。`create()`方法在遍历资源树时，会先创建父资源，再创建子资源。
+
+当一个资源的创建依赖于其它资源时，需要使用`useXXX()`函数通过被依赖资源的名称引用该资源。例如：
+
+```groovy
+
+                virtualRouterOffering {
+                    name = "vr"
+                    memory = SizeUnit.MEGABYTE.toByte(512)
+                    cpu = 2
+                    useManagementL3Network("pubL3")
+                    usePublicL3Network("pubL3")
+                    useImage("vr")
+                    useAccount("xin")
+                }
+```
+
+对于virtualRouterOffering资源，其SDK[CreateVirtualRouterOfferingAction](https://github.com/zstackio/zstack/blob/master/sdk/src/main/java/org/zstack/sdk/CreateVirtualRouterOfferingAction.java)需要指定`managementNetworkUuid`、`publicNetworkUuid`、`imageUuid`字段，我们用`useManagementL3Network`、`usePublicL3Network`、`useImage`去引用名为pubL3三层网络和名为vr的镜像，它们都是virtualRouterOffering的被依赖资源。`create()`函数遍历资源树时，会首先创建被依赖资源，例如这里会保证pubL3三层网络和vr镜像先于virtualRouterOffering之前创建，并且在创建virtualRouterOffering时自动为`managementNetworkUuid`、`publicNetworkUuid`、`imageUuid`字段赋上相应资源的UUID值。
+
+某些资源（例如cluster、zone）也可以使用函数去关联其它资源，例如cluster可以加载primary storage和l2network，则需要使用`attachPrimaryStorage()`和`attachL2Network()`函数：
+
+```groovy
+                cluster {
+                    name = "cluster"
+                    hypervisorType = "KVM"
+
+                    kvm {
+                        name = "kvm"
+                        managementIp = "localhost"
+                        username = "root"
+                        password = "password"
+                        usedMem = 1000
+                        totalCpu = 10
+                    }
+
+                    attachPrimaryStorage("nfs", "ceph-pri", "local", "smp")
+                    attachL2Network("l2")
+                }
+```
+
+
+
 
 ```
 └── env
