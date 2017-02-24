@@ -229,3 +229,111 @@ class OneVmBasicLifeCycleCase extends SubCase {
 4. clean：清理环境 （仅当该case在test suite中运行时执行，后文详述）
 
 测试用例运行时，上述4个函数依次执行，任何一个环节出现错误则测试终止退出（case在test suite中运行时例外）。
+
+### 配置测试用例： setup()
+
+ZStack采用Spring框架，通过XML文件配置和管理要加载的服务和组件。XML配置文件存在于两个目录：
+
+1. [conf](https://github.com/zstackio/zstack/tree/master/conf/springConfigXml): 包含所有ZStack组件的XML配置文件
+2. [test/src/test/resources/springConfigXml](https://github.com/zstackio/zstack/tree/master/test/src/test/resources/springConfigXml)：包含测试用例自有的XML配置文件（例如有的测试用例可能增加自己组件或服务），以及用于覆盖默认组件的的XML配置文件（例如[test/src/test/resources/springConfigXml/Kvm.xml](https://github.com/zstackio/zstack/blob/master/test/src/test/resources/springConfigXml/Kvm.xml)）在测试时就会覆盖默认的[conf/springConfigXml/Kvm.xml](https://github.com/zstackio/zstack/blob/master/conf/springConfigXml/Kvm.xml)
+
+    >开发者可以使用覆盖默认组件的XML配置文件实现测试时改变默认组件的加载行为
+
+在`setup()`函数中，我们需要指定该测试用例需要加载哪些组件的XML配置文件，这通过`spring`函数的DSL语法实现，例如：
+
+```groovy
+    @Override
+    void setup() {
+        spring {
+            sftpBackupStorage()
+            localStorage()
+            virtualRouter()
+            securityGroup()
+            kvm()
+        }
+    }
+```
+
+>这里使用的DSL是典型的[groovy builder pattern](https://www.tutorialspoint.com/groovy/groovy_builders.htm)，在整个Integreation Test框架中我们大量使用了该DSL pattern。
+
+在`spring`函数后的`{}` body中，开发者可以通过`include()`函数指定要加载的XML文件，例如：
+
+```groovy
+    @Override
+    void setup() {
+        spring {
+            include("Kvm.xml") //指定XML文件名即可，不需要加路径
+            include("eip.xml")
+        }
+    }
+```
+
+或者使用spring DSL内置的函数直接加载相关XML文件，例如`kvm()`就等同于`include("Kvm.xml")`。目前spring DSL提供如下默认内置函数：
+
+| 函数名       | 描述           |
+| ------------- |-------------|
+| includeAll|加载系统中所有组件| 
+| includeCoreServices|加载系统核心服务|
+| nfsPrimaryStorage|加载NFS主存储服务|
+|localStorage|加载本地主存储服务|
+|vyos|加载vyos云路由服务|
+|virtualRouter|加载虚拟路由服务|
+|sftpBackupStorage|加载sftp备份存储服务|
+|eip|加载eip服务|
+|lb|加载负载均衡服务|
+|portForwarding|加载端口转发服务|
+|kvm|加载kvm服务|
+|ceph|加载ceph主存储/备份存储服务|
+|smp|加载sharedMountPoint主存储服务|
+|securityGroup|加载安全组服务|
+
+其中`includeAll`不应该被直接使用，开发者应该只加载测试用例使用的组件和服务。`includeCoreServices`会被spring DSL默认调用，例如：
+
+```groovy
+    @Override
+    void setup() {
+        spring {
+            // 虽然没有指定任何XML，spring DSL仍然会为我们加载核心服务
+        }
+    }
+```
+
+会默认加载ZStack核心服务。
+
+核心服务是指运行一个最小可用ZStack环境所需要的组件，[SpringSpec.groovy](https://github.com/zstackio/zstack/blob/0e2b956be2058a0971d52a61763d789948a89169/testlib/src/main/java/org/zstack/testlib/SpringSpec.groovy)包含了核心服务定义：
+
+```groovy
+    List<String> CORE_SERVICES = [
+            "HostManager.xml",
+            "ZoneManager.xml",
+            "ClusterManager.xml",
+            "PrimaryStorageManager.xml",
+            "BackupStorageManager.xml",
+            "ImageManager.xml",
+            "HostAllocatorManager.xml",
+            "ConfigurationManager.xml",
+            "VolumeManager.xml",
+            "NetworkManager.xml",
+            "VmInstanceManager.xml",
+            "AccountManager.xml",
+            "NetworkService.xml",
+            "volumeSnapshot.xml",
+            "tag.xml",
+    ]
+```
+
+核心服务是一个最小可用ZStack所需要的服务，但他们之间大多并不相互依赖，例如`ZoneManager.xml`并不依赖于`HostManager.xml`。当开发人员想细粒度的控制系统加载的服务，可以通过将`INCLUDE_CORE_SERVICES`变量设置成false以组织spring DSL自动加载核心服务，例如：
+
+```groovy
+    @Override
+    void setup() {
+        INCLUDE_CORE_SERVICES = false //当该变量设置成false后，后续的spring DSL不会自动加载核心服务
+
+        spring {
+            include("ZoneManager.xml") //这里我们只加载跟zone相关的服务
+        }
+    }
+```
+
+
+
