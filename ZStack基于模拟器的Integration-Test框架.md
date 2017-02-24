@@ -337,5 +337,39 @@ ZStack采用Spring框架，通过XML文件配置和管理要加载的服务和�
     }
 ```
 
+spring DSL提供的内置函数定义在[SpringSpec.groovy](https://github.com/zstackio/zstack/blob/0e2b956be2058a0971d52a61763d789948a89169/testlib/src/main/java/org/zstack/testlib/SpringSpec.groovy)中，开发人员可以直接查看。随着后续ZStack服务的增加，还会有新的内置函数加入。
+
+### 构建用例环境：environment()
+
+绝大部分Integreation Test需要构建测试环境，例如要测试停止虚拟机，首先需要一个已经创建好的虚拟机，而创建一个虚拟机又必须事先创建好物理机、主存储、镜像、网络等资源。为了将开发者从构建环境的重复劳动中解放出来，Integreation Test框架提供env DSL帮助自动创建环境，先看一个例子：
+
+```groovy
+    @Override
+    void environment() {
+        EnvSpec env = env {
+            zone {
+                name = "zone"
+
+                l2NoVlanNetwork {
+                    name = "l2"
+                    physicalInterface = "eth0"
+
+                    l3Network {
+                        name = "l3"
+
+                        ip {
+                            name = "ipr"
+                            startIp = "10.223.110.10"
+                            endIp = "10.223.110.20"
+                            gateway = "10.223.110.1"
+                            netmask = "255.255.255.0"
+                        }
+                    }
+                }
+            }
+        }
+    }
+```
+
 
 
