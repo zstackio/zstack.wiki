@@ -24,6 +24,8 @@
     - [执行多个测试场景](#%E6%89%A7%E8%A1%8C%E5%A4%9A%E4%B8%AA%E6%B5%8B%E8%AF%95%E5%9C%BA%E6%99%AF)
   - [销毁测试环境：clean()](#%E9%94%80%E6%AF%81%E6%B5%8B%E8%AF%95%E7%8E%AF%E5%A2%83clean)
 - [Test Suite](#test-suite)
+  - [运行Test Suite](#%E8%BF%90%E8%A1%8Ctest-suite)
+  - [指定Test Suite输出结果目录](#%E6%8C%87%E5%AE%9Atest-suite%E8%BE%93%E5%87%BA%E7%BB%93%E6%9E%9C%E7%9B%AE%E5%BD%95)
   - [测试用例间共享env DSL](#%E6%B5%8B%E8%AF%95%E7%94%A8%E4%BE%8B%E9%97%B4%E5%85%B1%E4%BA%ABenv-dsl)
 - [Cookbooks](#cookbooks)
   - [如何在env DSL定义资源的时候指定其UUID](#%E5%A6%82%E4%BD%95%E5%9C%A8env-dsl%E5%AE%9A%E4%B9%89%E8%B5%84%E6%BA%90%E7%9A%84%E6%97%B6%E5%80%99%E6%8C%87%E5%AE%9A%E5%85%B6uuid)
@@ -1016,6 +1018,39 @@ test suite的整体结构跟测试用例类似，不同点在于：
 4. test suite没有`clean()`函数
 
 测试用例必须保证跟test suite加载相同的服务和组件，以保证用例单独执行和在test suite中执行时ZStack运行的组件和服务完全相同。故测试用例应该跟test suite有相同` setup()`函数。
+
+### 运行Test Suite
+
+运行test suite方法跟运行单个测试用例一样：
+
+```shell
+mvn test -Dtest=GetFreeIpTest
+```
+
+### 指定Test Suite输出结果目录
+
+可以使用`-DresultDir`参数指定test Suite输出结果目录，例如：
+
+```shell
+mvn test -Dtest=GetFreeIpTest -DresultDir=/tmp
+```
+
+运行结束后，测试框架会在指定目录建立一个名为zstack-integration-test-result的子目录。每个test suite又有一个以class全名命名的子目录，例如`org_zstack_test_integration_kvm_KvmTest`，其中包含一个summary文件，包含该test suite运行的总体信息，例如：
+
+```json
+{"total":1,"success":0,"failure":1,"passRate":0.0}
+```
+
+以及以每个测试用例class全名命名的结果文件，例如`org_zstack_test_integration_kvm_lifecycle_OneVmBasicLifeCycleCase.failure`:
+
+```json
+{"success":false,"error":"unable to find the nic[ip:193.168.100.55]. Expression: (to !\u003d null). Values: to \u003d null","name":"OneVmBasicLifeCycleCase"}
+```
+
+文件的后缀名表示测试结果：`success`为成功，`failure`为失败。
+
+>所有文件的内容均为JSON格式
+
 
 ### 测试用例间共享env DSL 
 
