@@ -430,7 +430,35 @@ env DSL语法中每个资源可以包含三种成员：
                 }
 ```
 
+在上例中，cluster会加载"nfs", "ceph-pri", "local", "smp"等4个primary storage以及名为"l2"的l2network，`create()`函数在遍历资源树时会保证这些资源在attach操作时就已经创建完成。
 
+`env()`函数返回的`EnvSpec`对象是integreation test核心对象，通常应该保存成为测试用例的一个成员变量，例如：
+
+```groovy
+class OneL3OneIpRangeNoIpUsed extends SubCase {
+    EnvSpec env
+    
+    @Override
+    void environment() {
+        env = env {
+            //在这里描述环境
+        }
+    }
+    
+    @Override
+    void test() {
+        env.create {
+            //这里执行测试逻辑
+        }
+    }
+}
+```
+
+`EnvSpec.create()`可以接受一个函数作为参数，具体测试的函数都包含在该函数中运行。
+
+#### env DSL清单
+
+env DSL目前支持的所有资源、参数、函数如下：
 
 
 ```
@@ -588,4 +616,571 @@ env DSL语法中每个资源可以包含三种成员：
 ```
 
 
+### 执行测试逻辑：test()
 
+具体的测试逻辑包含在`test()`函数中，作为integreation test，开发人员应该更多从API层面验证程序功能。
+
+#### 用函数名作为注释
+
+一个integreation test通常包含多个程序逻辑的验证，相互混杂在一起常常让阅读代码的人不能直观的了解测试逻辑。ZStack要求**每个独立的测试逻辑都封装到一个函数中，并使用函数名作为测试逻辑的注释**。例如： 
+
+```groovy
+    void useIpRangeUuidWithStartBeyondTheEndIp() {
+        IpRangeSpec ipr = env.specByName("ipr")
+
+        List<FreeIpInventory> freeIps = getFreeIpOfIpRange {
+            ipRangeUuid = ipr.inventory.uuid
+            start = "10.223.110.21"
+        }
+
+        assert freeIps.size() == 0
+    }
+```
+
+该函数包含在`org.zstack.test.integration.l3network.getfreeip.OneL3OneIpRangeNoIpUsed`类中，通过类名和函数名，我们能够很容易的理解这个函数测试的逻辑是：测试getfreeip API，并且使用了一个l3network和一个iprange，目前iprange中没有ip被占用；通过iprange uuid去获取freeip指定API的start参数，而且该参数已经超过了iprange的end ip。
+
+命名规则如下：
+
+1. 通过package名描述测试资源的场景，例如`getfreeip`是l3network的一个场景，而`org.zstack.test.integration.kvm.lifecycle`是kvm的lifecycle场景。每个新场景都需要创建一个新的子package。
+2. 通过class名描述部署环境，例如`OneL3OneIpRangeNoIpUsed`和`OneVmBasicLifeCycleCase`都能表示大概的部署场景。
+3. 通过函数名描述测试的具体内容，例如`useIpRangeUuidWithStartBeyondTheEndIp`、`testStopVm`。
+4. 如果名字太长，英语中的一些介词可以省略，例如`useIpRangeUuidWithStartBeyondTheEndIp`可以省掉`with`、`the`变成`useIpRangeUuidStartBeyondEndIp`。
+
+#### 每个测试函数只包含一个测试场景
+
+测试场景应该进行细粒度分割，保证每个函数中只有一个测试场景，方便阅读，例如下面这个例子只测试停止VM一个场景：
+
+```groovy
+    void testStopVm() {
+        VmSpec spec = env.specByName("vm")
+
+        KVMAgentCommands.StopVmCmd cmd = null
+
+        env.afterSimulator(KVMConstant.KVM_STOP_VM_PATH) { rsp, HttpEntity<String> e ->
+            cmd = JSONObjectUtil.toObject(e.body, KVMAgentCommands.StopVmCmd.class)
+            return rsp
+        }
+
+        VmInstanceInventory inv = stopVmInstance {
+            uuid = spec.inventory.uuid
+        }
+
+        assert inv.state == VmInstanceState.Stopped.toString()
+
+        assert cmd != null
+        assert cmd.uuid == spec.inventory.uuid
+
+        def vmvo = dbFindByUuid(cmd.uuid, VmInstanceVO.class)
+        assert vmvo.state == VmInstanceState.Stopped
+    }
+```
+
+我们允许调用一个测试场景的函数来验证另一个测试场景。例如测试recover VM这个功能时，我们要确认被recover的VM可以成功启动，则可以在测试recover VM的函数中调用测试start VM的函数进行验证：
+
+```groovy
+    void testRecoverVm() {
+        VmSpec spec = env.specByName("vm")
+
+        VmInstanceInventory inv = recoverVmInstance {
+            uuid = spec.inventory.uuid
+        }
+
+        assert inv.state == VmInstanceState.Stopped.toString()
+
+        // confirm the vm can start after being recovered
+        testStartVm()
+    }
+```
+
+#### 调用API
+
+Integreation Test中大部分时候是基于API对具体场景进行测试。所有测试用例必须使用ZStack Java SDK调用API，任何其他形式都是禁止的（例如通过CloudBus发API Message）。为了方便API调用，Integreation Test将所有Java SDK封装成了API DSL。例如使用SDK启动一个云主机，写法为：
+
+```groovy
+StartVmInstanceAction a = new StartVmInstanceAction()
+a.sessionId = "583c56b6352d4399aac23295b1507506"
+a.uuid = "36c27e8ff05c4780bf6d2fa65700f22e"
+StartVmInstanceAction.Result res = a.call()
+assert res.error != null: "API StartVmInstanceAction fails with an error ${res.error}"
+VmInstanceInventory vm = res.value.inventory
+```
+
+使用API DSL代码则简化为：
+
+```groovy
+VmInstanceInventory inv = startVmInstance {
+     uuid = "36c27e8ff05c4780bf6d2fa65700f22e"
+     sessionId = "583c56b6352d4399aac23295b1507506"
+}
+```
+
+API DSL会自动检查返回值，如果error不为空则assert异常。
+
+>API DSL的函数命名方式很简单，将SDK对应类名的*Action*去掉，并且首字母小写就是对应的函数名。例如StartVmInstanceAction对应startVmInstance。使用Intellij等IDE输入函数名时又自动提示和补全。由于API DSL会自动检查返回值，如果返回error是预期行为，则不能使用API DSL，而要使用SDK。
+
+#### 通过assert来验证测试结果
+
+测试用例在验证测试结果的时候可以使用groovy的assert功能来验证结果，例如：
+
+```groovy
+assert inv.state == VmInstanceState.Stopped.toString()
+```
+
+当验证失败时，log里面也会有详细信息：
+
+```
+assert freeIps.size() == 10
+       |       |      |
+       []      0      false org.codehaus.groovy.runtime.powerassert.PowerAssertionError: assert freeIps.size() == 10
+       |       |      |
+       []      0      false
+	... suppressed 2 lines
+	at org.zstack.test.integration.l3network.getfreeip.OneL3OneIpRangeNoIpUsed.useIpRangeUuidWithStartBeyondTheEndIp(OneL3OneIpRangeNoIpUsed.groovy:76) ~[test-classes/:?]
+	... suppressed 12 lines
+	at org.zstack.test.integration.l3network.getfreeip.OneL3OneIpRangeNoIpUsed$_test_closure3.doCall(OneL3OneIpRangeNoIpUsed.groovy:60) ~[test-classes/:?]
+	at org.zstack.test.integration.l3network.getfreeip.OneL3OneIpRangeNoIpUsed$_test_closure3.doCall(OneL3OneIpRangeNoIpUsed.groovy) ~[test-classes/:?]
+	... suppressed 12 lines
+	at org.zstack.testlib.EnvSpec.create(EnvSpec.groovy:229) ~[testlib-1.9.0.jar:?]
+	at org.zstack.testlib.EnvSpec$create.call(Unknown Source) ~[?:?]
+```
+
+#### 模拟agent行为
+
+ZStack Integreation Test最核心功能是通过基于Jetty的模拟器模拟真实环境下物理设备上安装的agent，例如模拟物理机上安装的KVM agent。当测试的场景涉及到后端agent调用时，我们需要捕获这些HTTP请求并进行验证，也可以伪造agent返回测试API逻辑。
+
+`EnvSpec`提供`simulator()`和`afterSimulator()`模拟agent行为，两者的区别在于`simulator()`会替换测试框架默认的处理函数，而`afterSimulator()`允许在默认处理函数执行完后再执行一段额外的逻辑。例如
+
+```groovy
+env.simulator(KVMConstant.KVM_START_VM_PATH) {
+    throw new Exception("fail to start a VM on purpose")
+}
+```
+
+在上例中，我们通过`simulator()`替换掉了框架对`KVMConstant.KVM_START_VM_PATH`的默认处理函数，并在我们自己的处理函数中抛出了一个异常来模拟启动VM失败的情况。而使用`afterSimulator()`则可以在默认处理函数执行完后增加一段逻辑，例如下面例子中，我们捕获了发往`KVMConstant.KVM_START_VM_PATH`的命令，并对相关字段进行了验证：
+
+```groovy
+void testStartVm() {
+    VmSpec spec = env.specByName("vm")
+
+    KVMAgentCommands.StartVmCmd cmd = null
+
+    env.afterSimulator(KVMConstant.KVM_START_VM_PATH) { rsp, HttpEntity<String> e ->
+        cmd = JSONObjectUtil.toObject(e.body, KVMAgentCommands.StartVmCmd.class)
+        return rsp
+    }
+
+    VmInstanceInventory inv = startVmInstance {
+        uuid = spec.inventory.uuid
+    }
+
+    assert cmd != null
+    assert cmd.vmInstanceUuid == spec.inventory.uuid
+    assert inv.state == VmInstanceState.Running.toString()
+
+    VmInstanceVO vmvo = dbFindByUuid(cmd.vmInstanceUuid, VmInstanceVO.class)
+    assert vmvo.state == VmInstanceState.Running
+    assert cmd.vmInternalId == vmvo.internalId
+    assert cmd.vmName == vmvo.name
+    assert cmd.memory == vmvo.memorySize
+    assert cmd.cpuNum == vmvo.cpuNum
+    //TODO: test socketNum, cpuOnSocket
+    assert cmd.rootVolume.installPath == vmvo.rootVolumes.installPath
+    assert cmd.useVirtio
+    vmvo.vmNics.each { nic ->
+        KVMAgentCommands.NicTO to = cmd.nics.find { nic.mac == it.mac }
+        assert to != null: "unable to find the nic[mac:${nic.mac}]"
+        assert to.deviceId == nic.deviceId
+        assert to.useVirtio
+        assert to.nicInternalName == nic.internalName
+    }
+}
+```
+
+测试框架对所有HTTP RPC都注册了返回执行成功的默认handler。`simulator()`和`afterSimulator()`仅仅改变所关联EnvSpec对象上的agent逻辑，不影响其它EnvSpec对象。
+
+##### simulator()定义 
+
+当我们希望改变测试框架默认handler的行为，使用`simulator()`：
+
+```groovy
+// httpPath: agent的HTTP RPC路径，例如上例中的KVM_START_VM_PATH = "/vm/start"
+// handler: 处理HTTP RPC调用的函数
+void simulator(String httpPath, Closure handler)
+
+// handler作为groovy Closure类型可以接收两个可选参数：
+// entity：HTTP request，可以获得HTTP header和body
+// spec: 该handler挂载的EnvSpec，可以通过它获得其它资源的spec
+// 返回值：返回给HTTP PRC调用的response，如果该HTTP RPC不需要返回值，则返回一个空map：[:]或null。
+def handler = { HttpEntity<String> entity, EnvSpec spec ->
+    return [:]
+}
+```
+
+##### afterSimulator()定义
+
+当我们不希望改变测试框架默认handler的行为，仅仅希望捕获HTTP RPC命令，或者改变返回的response时，用`afterSimulator()`：
+
+```groovy
+// httpPath: agent的HTTP RPC路径，例如上例中的KVM_START_VM_PATH = "/vm/start"
+// handler: 需要在系统默认handler执行后被调用的函数
+void afterSimulator(String httpPath, Closure handler)
+
+// handler可以接收三个可选参数
+// response: 系统默认handler返回的response对象
+// entity：HTTP request，可以获得HTTP header和body
+// spec: 该handler挂载的EnvSpec，可以通过它获得其它资源的spec
+// 返回值：返回给HTTP PRC调用的response，如果该HTTP RPC不需要返回值，则返回一个空map：[:]或null。
+def handler = { Object response, HttpEntity<String> entity, EnvSpec spec ->
+    return response
+}
+```
+
+#### 模拟HTTP错误
+
+我们可以在`simulator()`和`afterSimulator()`函数中抛出`HttpError`异常模拟HTTP错误，例如：
+
+```groovy
+env.simulator(KVMConstant.KVM_START_VM_PATH) {
+    throw new HttpError(403, "fail to start a VM on purpose")
+}
+```
+
+#### 捕获消息
+
+我们可以用`message()`捕获一个消息，并模拟消息的行为，例如：
+
+```groovy
+@Override
+void test() {
+    ErrorFacade errf = bean(ErrorFacade.class)
+
+    message(StartNewCreatedVmInstanceMsg.class) { StartNewCreatedVmInstanceMsg msg, CloudBus bus ->
+        def reply = new MessageReply()
+        reply.setError(errf.stringToOperationError("on purpose"))
+        bus.reply(msg, reply)
+    }
+}
+```
+
+这里我们捕获了`StartNewCreatedVmInstanceMsg`消息并制造了一个错误作为消息返回。`message()`还可以接受一个条件函数用来选择性捕获某些消息，例如：
+
+```groovy
+@Override
+void test() {
+    ErrorFacade errf = bean(ErrorFacade.class)
+
+    message(StartNewCreatedVmInstanceMsg.class, { StartNewCreatedVmInstanceMsg msg ->
+        return msg.vmInstanceInventory.name == "web"
+    }) { StartNewCreatedVmInstanceMsg msg, CloudBus bus ->
+        def reply = new MessageReply()
+        reply.setError(errf.stringToOperationError("on purpose"))
+        bus.reply(msg, reply)
+    }
+}
+```
+
+在这里例子中，只有当`msg.vmInstanceInventory.name == "web"`这个条件满足时，消息才会被捕获。
+
+##### message() 定义
+
+```groovy
+// msgClz: 要捕获消息的类型
+// condition: 条件函数，当函数返回true时，消息才会被捕获并执行handler
+// handler: 处理被捕获消息的函数
+void message(Class<? extends Message> msgClz, Closure condition, Closure handler)
+
+// condition接收一个可选参数
+// msg: 被捕获的消息
+// 返回值： true捕获消息，false不捕获消息
+def condition = { Message msg ->
+    return true
+}
+
+// handler接收两个可选参数
+// msg: 被捕获的消息
+// bus: CloudBus对象
+// 无返回值
+def handler = { Message msg, CloudBus bus ->
+}
+```
+
+#### 执行多个测试场景
+
+用例通常包含多个测试场景，执行时应该按顺序包含在`EnvSpec.create()`函数接收的Closure中，例如:
+
+```groovy
+@Override
+void test() {
+    env.create {
+        testStopVm()
+        testStartVm()
+        testRebootVm()
+        testDestroyVm()
+        testRecoverVm()
+    }
+}
+```
+
+### 销毁测试环境：clean()
+
+每个测试用例都应该在`clean()`函数中销毁在`environment()`中构建的`EnvSpec`对象，例如：
+
+```groovy
+@Override
+void clean() {
+    env.delete()
+}
+```
+
+>测试用例单独执行时`clean()`不会被调用，以留存数据库环境供手动分析
+
+## Test Suite 
+
+测试用例可以单独执行，也可以放在test suite一起执行。test suite的作用是只启动一次JVM和ZStack环境就运行所有测试用例，大大减少测试时间。例如：
+
+```groovy
+class GetFreeIpTest extends Test {
+    def DOC = """
+
+    Test getting free IPs from a single L3 network with one or two IP ranges
+    
+"""
+    @Override
+    void setup() {
+        spring {
+            include("vip.xml")
+        }
+    }
+
+    @Override
+    void environment() {
+    }
+
+    @Override
+    void test() {
+        runSubCases([
+                new OneL3OneIpRangeNoIpUsed(),
+                new OneL3OneIpRangeSomeIpUsed(),
+                new OneL3TwoIpRanges()
+        ])
+    }
+}
+```
+
+test suite的整体结构跟测试用例类似，不同点在于：
+
+1. test suite继承`Test`类，测试用例继承`SubCase`类
+2. test suite的`environment()`通常为空，因为各测试用例会自己创建的`EnvSpec`对象
+3. test suite在`test()`函数中通过`runSubCases()`执行一组测试用例
+4. test suite没有`clean()`函数
+
+测试用例必须保证跟test suite加载相同的服务和组件，以保证用例单独执行和在test suite中执行时ZStack运行的组件和服务完全相同。故测试用例应该跟test suite有相同` setup()`函数。
+
+### 测试用例间共享env DSL 
+
+相同test suite中的测试用例常常需要共享相同的env DSL，则可以通过一个类的static函数共享，例如：
+
+```groovy
+class OneVmBasicEnv {
+    def DOC = """
+use:
+1. sftp backup storage
+2. local primary storage
+3. virtual router provider
+4. l2 novlan network
+5. security group
+"""
+
+    static EnvSpec env() {
+        return Test.makeEnv {
+            instanceOffering {
+                name = "instanceOffering"
+                memory = SizeUnit.GIGABYTE.toByte(8)
+                cpu = 4
+            }
+
+            sftpBackupStorage {
+                name = "sftp"
+                url = "/sftp"
+                username = "root"
+                password = "password"
+                hostname = "localhost"
+
+                image {
+                    name = "image1"
+                    url  = "http://zstack.org/download/test.qcow2"
+                }
+
+                image {
+                    name = "vr"
+                    url  = "http://zstack.org/download/vr.qcow2"
+                }
+            }
+
+            zone {
+                name = "zone"
+                description = "test"
+
+                cluster {
+                    name = "cluster"
+                    hypervisorType = "KVM"
+
+                    kvm {
+                        name = "kvm"
+                        managementIp = "localhost"
+                        username = "root"
+                        password = "password"
+                    }
+
+                    attachPrimaryStorage("local")
+                    attachL2Network("l2")
+                }
+
+                localPrimaryStorage {
+                    name = "local"
+                    url = "/local_ps"
+                }
+
+                l2NoVlanNetwork {
+                    name = "l2"
+                    physicalInterface = "eth0"
+
+                    l3Network {
+                        name = "l3"
+
+                        service {
+                            provider = VirtualRouterConstant.PROVIDER_TYPE
+                            types = [NetworkServiceType.DHCP.toString(), NetworkServiceType.DNS.toString()]
+                        }
+
+                        service {
+                            provider = SecurityGroupConstant.SECURITY_GROUP_PROVIDER_TYPE
+                            types = [SecurityGroupConstant.SECURITY_GROUP_NETWORK_SERVICE_TYPE]
+                        }
+
+                        ip {
+                            startIp = "192.168.100.10"
+                            endIp = "192.168.100.100"
+                            netmask = "255.255.255.0"
+                            gateway = "192.168.100.1"
+                        }
+                    }
+
+                    l3Network {
+                        name = "pubL3"
+
+                        ip {
+                            startIp = "12.16.10.10"
+                            endIp = "12.16.10.100"
+                            netmask = "255.255.255.0"
+                            gateway = "12.16.10.1"
+                        }
+                    }
+                }
+
+                virtualRouterOffering {
+                    name = "vr"
+                    memory = SizeUnit.MEGABYTE.toByte(512)
+                    cpu = 2
+                    useManagementL3Network("pubL3")
+                    usePublicL3Network("pubL3")
+                    useImage("vr")
+                }
+
+                attachBackupStorage("sftp")
+            }
+
+            vm {
+                name = "vm"
+                useInstanceOffering("instanceOffering")
+                useImage("image1")
+                useL3Networks("l3")
+            }
+        }
+    }
+}
+
+class OneVmBasicLifeCycleCase extends SubCase {
+    EnvSpec env
+
+    def DOC = """
+test a VM's start/stop/reboot/destroy/recover operations 
+""" 
+
+    @Override
+    void environment() {
+        env = OneVmBasicEnv.env()
+    }
+```
+
+上例中`OneVmBasicEnv`类中包含了一个公共的env DSL，`OneVmBasicLifeCycleCase`用例在`environment()`函数中通过`OneVmBasicEnv.env()`构建了一个EnvSpec对象。
+
+
+## Cookbooks
+
+### 如何在env DSL定义资源的时候指定其UUID
+
+可以通过`resourceUuid`参数为env DSL定义的资源指定UUID，例如：
+
+```groovy
+env = env {
+    zone {
+        resourceUuid = "14d087f6d59a4d639094e6c2c9032161"
+        name = "zone1"
+    }
+}
+```
+
+### 如何在获得env DSL中定义的资源的spec
+
+env DSL中定义的资源可以通过名字和UUID两种方式引用。例如：
+
+```groovy
+    @Override
+    void test() {
+        // envSpec 为env DSL创建的EnvSpec对象
+        envSpec.create {
+            DiskOfferingSpec diskOfferingSpec = envSpec.specByName("diskOffering")
+            ZoneSpec zone = envSpec.specsByUuid("14d087f6d59a4d639094e6c2c9032161")
+        }
+    }
+```
+
+env DSL描述资源时应该为每个资源赋予一个全局唯一的名字，以保证通过`specByName()`能引用到正确的资源。使用`specsByUuid()`引用资源时应保证该资源在env DSL中使用了`resourceUuid`参数指定UUID。
+
+每个资源的spec对象都包含一个`inventory`字段，对应该资源在SDK中的inventory类，例如`ZoneSpec.inventory`类型为`org.zstack.sdk.ZoneInventory`。
+
+>注意：SDK中的inventory类命名跟ZStack header package中的inventory类命名一样，因为SDK是通过ZStack源码生成的。在写测试用时，应注意不要错误的import了header package中的inventory类而引发类型错误。测试用例应该只使用SDK中的inventory类。
+
+### 如何获取已加载的组件
+
+可以通过`bean()`函数获得加载的ZStack组件，例如：
+
+```groovy
+@Override
+void test() {
+    ErrorFacade errf = bean(ErrorFacade.class)
+    DatabaseFacade dbf = bean(DatabaseFacade.class)
+}
+```
+
+### DatabaseFacade.findByUuid() 快捷函数
+
+可以通过`dbFindByUuid()`函数方便的通过UUID查询一个资源的数据库VO对象，例如：
+
+```groovy
+void testStartVm() {
+    VmInstanceVO vmvo = dbFindByUuid(cmd.vmInstanceUuid, VmInstanceVO.class)
+    assert vmvo.state == VmInstanceState.Running
+}
+```
+
+相当于：
+
+```groovy
+void testStartVm() {
+    DatabaseFacade dbf = bean(DatabaseFacade.class)
+    VmInstanceVO vmvo = dbf.findByUuid(cmd.vmInstanceUuid, VmInstanceVO.class)
+    assert vmvo.state == VmInstanceState.Running
+}
+```
