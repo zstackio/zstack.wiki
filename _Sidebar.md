@@ -1,11 +1,11 @@
 **开发**
 
-------
+
 
 **测试**
 - [管理节点基于模拟器的Integration Test框架](https://github.com/zstackio/zstack/wiki/%E7%AE%A1%E7%90%86%E8%8A%82%E7%82%B9%E5%9F%BA%E4%BA%8E%E6%A8%A1%E6%8B%9F%E5%99%A8%E7%9A%84Integration-Test%E6%A1%86%E6%9E%B6)
 
-------
+
 
 **其它**
 - [通过zstack cli生成python的API bindings](https://github.com/zstackio/zstack/wiki/%E9%80%9A%E8%BF%87zstack-cli%E7%94%9F%E6%88%90python%E7%9A%84API-bindings)
