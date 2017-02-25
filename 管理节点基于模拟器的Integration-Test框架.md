@@ -495,7 +495,6 @@ class OneL3OneIpRangeNoIpUsed extends SubCase {
 
 env DSL目前支持的所有资源、参数、函数如下：
 
-
 ```
 └── env
     ├── account
@@ -504,6 +503,7 @@ env DSL目前支持的所有资源、参数、函数如下：
     ├── cephBackupStorage
     │   ├── (field optional) availableCapacity
     │   ├── (field optional) description
+    │   ├── (field optional) monAddrs
     │   ├── (field optional) totalCapacity
     │   ├── (field required) fsid
     │   ├── (field required) monUrls
@@ -525,7 +525,10 @@ env DSL目前支持的所有资源、参数、函数如下：
     ├── sftpBackupStorage
     │   ├── (field optional) availableCapacity
     │   ├── (field optional) description
+    │   ├── (field optional) hostname
+    │   ├── (field optional) password
     │   ├── (field optional) totalCapacity
+    │   ├── (field optional) username
     │   ├── (field required) name
     │   └── (field required) url
     ├── vm
@@ -543,9 +546,11 @@ env DSL目前支持的所有资源、参数、函数如下：
     └── zone
         ├── (field optional) description
         ├── (field required) name
+        ├── (method) attachBackupStorage
         ├── cephPrimaryStorage
         │   ├── (field optional) availableCapacity
         │   ├── (field optional) description
+        │   ├── (field optional) monAddrs
         │   ├── (field optional) totalCapacity
         │   ├── (field required) fsid
         │   ├── (field required) monUrls
@@ -555,6 +560,8 @@ env DSL目前支持的所有资源、参数、函数如下：
         │   ├── (field optional) description
         │   ├── (field required) hypervisorType
         │   ├── (field required) name
+        │   ├── (method) attachL2Network
+        │   ├── (method) attachPrimaryStorage
         │   └── kvm
         │       ├── (field optional) description
         │       ├── (field optional) managementIp
@@ -620,8 +627,8 @@ env DSL目前支持的所有资源、参数、函数如下：
         ├── securityGroup
         │   ├── (field optional) description
         │   ├── (field required) name
+        │   ├── (method) attachL3Network
         │   ├── (method) useAccount
-        │   ├── (method) useL3Network
         │   ├── (method) useVmNic
         │   └── rule
         │       ├── (field optional) allowedCidr
@@ -641,15 +648,14 @@ env DSL目前支持的所有资源、参数、函数如下：
             ├── (field optional) description
             ├── (field optional) isDefault
             ├── (field optional) memory
-            ├── (field optional) publicL3Network
-            ├── (field required) managementL3Network
             ├── (field required) name
             ├── (method) useAccount
             ├── (method) useImage
             ├── (method) useManagementL3Network
             └── (method) usePublicL3Network
-```
 
+
+```
 
 ### 执行测试逻辑：test()
 
