@@ -1,3 +1,38 @@
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
+**目录**
+
+- [前言](#%E5%89%8D%E8%A8%80)
+- [实例](#%E5%AE%9E%E4%BE%8B)
+- [依赖环境](#%E4%BE%9D%E8%B5%96%E7%8E%AF%E5%A2%83)
+- [编写测试用例](#%E7%BC%96%E5%86%99%E6%B5%8B%E8%AF%95%E7%94%A8%E4%BE%8B)
+  - [构成](#%E6%9E%84%E6%88%90)
+  - [配置测试用例： setup()](#%E9%85%8D%E7%BD%AE%E6%B5%8B%E8%AF%95%E7%94%A8%E4%BE%8B-setup)
+  - [构建用例环境：environment()](#%E6%9E%84%E5%BB%BA%E7%94%A8%E4%BE%8B%E7%8E%AF%E5%A2%83environment)
+    - [env DSL清单](#env-dsl%E6%B8%85%E5%8D%95)
+  - [执行测试逻辑：test()](#%E6%89%A7%E8%A1%8C%E6%B5%8B%E8%AF%95%E9%80%BB%E8%BE%91test)
+    - [用函数名作为注释](#%E7%94%A8%E5%87%BD%E6%95%B0%E5%90%8D%E4%BD%9C%E4%B8%BA%E6%B3%A8%E9%87%8A)
+    - [每个测试函数只包含一个测试场景](#%E6%AF%8F%E4%B8%AA%E6%B5%8B%E8%AF%95%E5%87%BD%E6%95%B0%E5%8F%AA%E5%8C%85%E5%90%AB%E4%B8%80%E4%B8%AA%E6%B5%8B%E8%AF%95%E5%9C%BA%E6%99%AF)
+    - [调用API](#%E8%B0%83%E7%94%A8api)
+    - [通过assert来验证测试结果](#%E9%80%9A%E8%BF%87assert%E6%9D%A5%E9%AA%8C%E8%AF%81%E6%B5%8B%E8%AF%95%E7%BB%93%E6%9E%9C)
+    - [模拟agent行为](#%E6%A8%A1%E6%8B%9Fagent%E8%A1%8C%E4%B8%BA)
+      - [simulator()定义](#simulator%E5%AE%9A%E4%B9%89)
+      - [afterSimulator()定义](#aftersimulator%E5%AE%9A%E4%B9%89)
+    - [模拟HTTP错误](#%E6%A8%A1%E6%8B%9Fhttp%E9%94%99%E8%AF%AF)
+    - [捕获消息](#%E6%8D%95%E8%8E%B7%E6%B6%88%E6%81%AF)
+      - [message() 定义](#message-%E5%AE%9A%E4%B9%89)
+    - [执行多个测试场景](#%E6%89%A7%E8%A1%8C%E5%A4%9A%E4%B8%AA%E6%B5%8B%E8%AF%95%E5%9C%BA%E6%99%AF)
+  - [销毁测试环境：clean()](#%E9%94%80%E6%AF%81%E6%B5%8B%E8%AF%95%E7%8E%AF%E5%A2%83clean)
+- [Test Suite](#test-suite)
+  - [测试用例间共享env DSL](#%E6%B5%8B%E8%AF%95%E7%94%A8%E4%BE%8B%E9%97%B4%E5%85%B1%E4%BA%ABenv-dsl)
+- [Cookbooks](#cookbooks)
+  - [如何在env DSL定义资源的时候指定其UUID](#%E5%A6%82%E4%BD%95%E5%9C%A8env-dsl%E5%AE%9A%E4%B9%89%E8%B5%84%E6%BA%90%E7%9A%84%E6%97%B6%E5%80%99%E6%8C%87%E5%AE%9A%E5%85%B6uuid)
+  - [如何在获得env DSL中定义的资源的spec](#%E5%A6%82%E4%BD%95%E5%9C%A8%E8%8E%B7%E5%BE%97env-dsl%E4%B8%AD%E5%AE%9A%E4%B9%89%E7%9A%84%E8%B5%84%E6%BA%90%E7%9A%84spec)
+  - [如何获取已加载的组件](#%E5%A6%82%E4%BD%95%E8%8E%B7%E5%8F%96%E5%B7%B2%E5%8A%A0%E8%BD%BD%E7%9A%84%E7%BB%84%E4%BB%B6)
+  - [DatabaseFacade.findByUuid() 快捷函数](#databasefacadefindbyuuid-%E5%BF%AB%E6%8D%B7%E5%87%BD%E6%95%B0)
+
+<!-- END doctoc generated TOC please keep comment here to allow auto update -->
+
 ## 前言
 
 作为产品型的IaaS项目，ZStack非常重视测试，我们要求每个功能、用户场景都有对应的测试用例覆盖。ZStack的测试有多种维度，本文介绍后端Java开发人员使用的基于模拟器的Integration Test框架。
