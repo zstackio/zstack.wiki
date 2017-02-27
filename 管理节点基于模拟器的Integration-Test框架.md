@@ -1,43 +1,41 @@
-<!-- START doctoc generated TOC please keep comment here to allow auto update -->
-<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
-**目录**
+<!-- vscode-markdown-toc -->
+* 1. [前言](#)
+* 2. [实例](#-1)
+* 3. [依赖环境](#-1)
+* 4. [编写测试用例](#-1)
+	* 4.1. [构成](#-1)
+	* 4.2. [配置测试用例： setup()](#setup)
+	* 4.3. [构建用例环境：environment()](#environment)
+		* 4.3.1. [env DSL清单](#envDSL)
+	* 4.4. [执行测试逻辑：test()](#test)
+		* 4.4.1. [用函数名作为注释](#-1)
+		* 4.4.2. [每个测试函数只包含一个测试场景](#-1)
+		* 4.4.3. [调用API](#API)
+		* 4.4.4. [通过assert来验证测试结果](#assert)
+		* 4.4.5. [模拟agent行为](#agent)
+		* 4.4.6. [模拟HTTP错误](#HTTP)
+		* 4.4.7. [捕获消息](#-1)
+		* 4.4.8. [执行多个测试场景](#-1)
+	* 4.5. [销毁测试环境：clean()](#clean)
+* 5. [Test Suite](#TestSuite)
+	* 5.1. [运行Test Suite](#TestSuite-1)
+	* 5.2. [指定Test Suite输出结果目录](#TestSuite-1)
+	* 5.3. [测试用例间共享env DSL](#envDSL-1)
+* 6. [Cookbooks](#Cookbooks)
+	* 6.1. [如何在env DSL定义资源的时候指定其UUID](#envDSLUUID)
+	* 6.2. [如何在获得env DSL中定义的资源的spec](#envDSLspec)
+	* 6.3. [如何获取已加载的组件](#-1)
+	* 6.4. [DatabaseFacade.findByUuid() 快捷函数](#DatabaseFacade.findByUuid)
+	* 6.5. [如何清理加载的simulator/message的handler](#simulatormessagehandler)
+	* 6.6. [JSON快捷函数](#JSON)
 
-- [前言](#%E5%89%8D%E8%A8%80)
-- [实例](#%E5%AE%9E%E4%BE%8B)
-- [依赖环境](#%E4%BE%9D%E8%B5%96%E7%8E%AF%E5%A2%83)
-- [编写测试用例](#%E7%BC%96%E5%86%99%E6%B5%8B%E8%AF%95%E7%94%A8%E4%BE%8B)
-  - [构成](#%E6%9E%84%E6%88%90)
-  - [配置测试用例： setup()](#%E9%85%8D%E7%BD%AE%E6%B5%8B%E8%AF%95%E7%94%A8%E4%BE%8B-setup)
-  - [构建用例环境：environment()](#%E6%9E%84%E5%BB%BA%E7%94%A8%E4%BE%8B%E7%8E%AF%E5%A2%83environment)
-    - [env DSL清单](#env-dsl%E6%B8%85%E5%8D%95)
-  - [执行测试逻辑：test()](#%E6%89%A7%E8%A1%8C%E6%B5%8B%E8%AF%95%E9%80%BB%E8%BE%91test)
-    - [用函数名作为注释](#%E7%94%A8%E5%87%BD%E6%95%B0%E5%90%8D%E4%BD%9C%E4%B8%BA%E6%B3%A8%E9%87%8A)
-    - [每个测试函数只包含一个测试场景](#%E6%AF%8F%E4%B8%AA%E6%B5%8B%E8%AF%95%E5%87%BD%E6%95%B0%E5%8F%AA%E5%8C%85%E5%90%AB%E4%B8%80%E4%B8%AA%E6%B5%8B%E8%AF%95%E5%9C%BA%E6%99%AF)
-    - [调用API](#%E8%B0%83%E7%94%A8api)
-    - [通过assert来验证测试结果](#%E9%80%9A%E8%BF%87assert%E6%9D%A5%E9%AA%8C%E8%AF%81%E6%B5%8B%E8%AF%95%E7%BB%93%E6%9E%9C)
-    - [模拟agent行为](#%E6%A8%A1%E6%8B%9Fagent%E8%A1%8C%E4%B8%BA)
-      - [simulator()定义](#simulator%E5%AE%9A%E4%B9%89)
-      - [afterSimulator()定义](#aftersimulator%E5%AE%9A%E4%B9%89)
-    - [模拟HTTP错误](#%E6%A8%A1%E6%8B%9Fhttp%E9%94%99%E8%AF%AF)
-    - [捕获消息](#%E6%8D%95%E8%8E%B7%E6%B6%88%E6%81%AF)
-      - [message() 定义](#message-%E5%AE%9A%E4%B9%89)
-    - [执行多个测试场景](#%E6%89%A7%E8%A1%8C%E5%A4%9A%E4%B8%AA%E6%B5%8B%E8%AF%95%E5%9C%BA%E6%99%AF)
-  - [销毁测试环境：clean()](#%E9%94%80%E6%AF%81%E6%B5%8B%E8%AF%95%E7%8E%AF%E5%A2%83clean)
-- [Test Suite](#test-suite)
-  - [运行Test Suite](#%E8%BF%90%E8%A1%8Ctest-suite)
-  - [指定Test Suite输出结果目录](#%E6%8C%87%E5%AE%9Atest-suite%E8%BE%93%E5%87%BA%E7%BB%93%E6%9E%9C%E7%9B%AE%E5%BD%95)
-  - [测试用例间共享env DSL](#%E6%B5%8B%E8%AF%95%E7%94%A8%E4%BE%8B%E9%97%B4%E5%85%B1%E4%BA%ABenv-dsl)
-- [Cookbooks](#cookbooks)
-  - [如何在env DSL定义资源的时候指定其UUID](#%E5%A6%82%E4%BD%95%E5%9C%A8env-dsl%E5%AE%9A%E4%B9%89%E8%B5%84%E6%BA%90%E7%9A%84%E6%97%B6%E5%80%99%E6%8C%87%E5%AE%9A%E5%85%B6uuid)
-  - [如何在获得env DSL中定义的资源的spec](#%E5%A6%82%E4%BD%95%E5%9C%A8%E8%8E%B7%E5%BE%97env-dsl%E4%B8%AD%E5%AE%9A%E4%B9%89%E7%9A%84%E8%B5%84%E6%BA%90%E7%9A%84spec)
-  - [如何获取已加载的组件](#%E5%A6%82%E4%BD%95%E8%8E%B7%E5%8F%96%E5%B7%B2%E5%8A%A0%E8%BD%BD%E7%9A%84%E7%BB%84%E4%BB%B6)
-  - [DatabaseFacade.findByUuid() 快捷函数](#databasefacadefindbyuuid-%E5%BF%AB%E6%8D%B7%E5%87%BD%E6%95%B0)
-  - [如何清理加载的simulator/message的handler](#%E5%A6%82%E4%BD%95%E6%B8%85%E7%90%86%E5%8A%A0%E8%BD%BD%E7%9A%84simulatormessage%E7%9A%84handler)
-  - [JSON快捷函数](#json%E5%BF%AB%E6%8D%B7%E5%87%BD%E6%95%B0)
+<!-- vscode-markdown-toc-config
+	numbering=true
+	autoSave=true
+	/vscode-markdown-toc-config -->
+<!-- /vscode-markdown-toc -->**目录**
 
-<!-- END doctoc generated TOC please keep comment here to allow auto update -->
-
-## 前言
+##  1. <a name=''></a>前言
 
 作为产品型的IaaS项目，ZStack非常重视测试，我们要求每个功能、用户场景都有对应的测试用例覆盖。ZStack的测试有多种维度，本文介绍后端Java开发人员使用的基于模拟器的Integration Test框架。
 
@@ -49,7 +47,7 @@ ZStack的运行过程中，实际上是管理节点进程(Java编写)通过HTTP 
 
 ![](https://raw.githubusercontent.com/zxwing/wiki/master/zstack/ZStack%E5%9F%BA%E4%BA%8E%E6%A8%A1%E6%8B%9F%E5%99%A8%E7%9A%84Integration-Test%E6%A1%86%E6%9E%B6/simulator.png)
 
-## 实例
+##  2. <a name='-1'></a>实例
 
 先看一个实际[例子](https://github.com/zstackio/zstack/blob/master/test/src/test/groovy/org/zstack/test/integration/kvm/lifecycle/OneVmBasicLifeCycleCase.groovy)：
 
@@ -237,7 +235,7 @@ cd /root/zstack/test
 mvn test -Dtest=OneVmBasicLifeCycleCase
 ```
 
-## 依赖环境
+##  3. <a name='-1'></a>依赖环境
 
 在运行任何Integration Test，开发者的开发环境需要满足如下条件：
 
@@ -250,9 +248,9 @@ mvn test -Dtest=OneVmBasicLifeCycleCase
 我们强烈建议开发者使用一个干净的CentOS作为开发环境，**不要**把Integration Test和运行ZStack的试验环境放在同一台机器，Integration Test运行时部署数据库的操作会导致试验环境的ZStack数据库丢失。
 
 
-## 编写测试用例
+##  4. <a name='-1'></a>编写测试用例
 
-### 构成
+###  4.1. <a name='-1'></a>构成
 
 所有Integreation Test（除后文讲到的Test Suite）都继承`SubCase`类，例如：
 
@@ -269,7 +267,7 @@ class OneVmBasicLifeCycleCase extends SubCase {
 
 测试用例运行时，上述4个函数依次执行，任何一个环节出现错误则测试终止退出（case在test suite中运行时例外）。
 
-### 配置测试用例： setup()
+###  4.2. <a name='setup'></a>配置测试用例： setup()
 
 ZStack采用Spring框架，通过XML文件配置和管理要加载的服务和组件。XML配置文件存在于两个目录：
 
@@ -376,7 +374,7 @@ ZStack采用Spring框架，通过XML文件配置和管理要加载的服务和�
 
 spring DSL提供的内置函数定义在[SpringSpec.groovy](https://github.com/zstackio/zstack/blob/0e2b956be2058a0971d52a61763d789948a89169/testlib/src/main/java/org/zstack/testlib/SpringSpec.groovy)中，开发人员可以直接查看。随着后续ZStack服务的增加，还会有新的内置函数加入。
 
-### 构建用例环境：environment()
+###  4.3. <a name='environment'></a>构建用例环境：environment()
 
 绝大部分Integreation Test需要构建测试环境，例如要测试停止虚拟机，首先需要一个已经创建好的虚拟机，而创建一个虚拟机又必须事先创建好物理机、主存储、镜像、网络等资源。为了将开发者从构建环境的重复劳动中解放出来，Integreation Test框架提供env DSL帮助自动创建环境，先看一个例子：
 
@@ -493,7 +491,7 @@ class OneL3OneIpRangeNoIpUsed extends SubCase {
 
 `EnvSpec.create()`可以接受一个函数作为参数，具体测试的函数都包含在该函数中运行。
 
-#### env DSL清单
+####  4.3.1. <a name='envDSL'></a>env DSL清单
 
 env DSL目前支持的所有资源、参数、函数如下：
 
@@ -659,11 +657,11 @@ env DSL目前支持的所有资源、参数、函数如下：
 
 ```
 
-### 执行测试逻辑：test()
+###  4.4. <a name='test'></a>执行测试逻辑：test()
 
 具体的测试逻辑包含在`test()`函数中，作为integreation test，开发人员应该更多从API层面验证程序功能。
 
-#### 用函数名作为注释
+####  4.4.1. <a name='-1'></a>用函数名作为注释
 
 一个integreation test通常包含多个程序逻辑的验证，相互混杂在一起常常让阅读代码的人不能直观的了解测试逻辑。ZStack要求**每个独立的测试逻辑都封装到一个函数中，并使用函数名作为测试逻辑的注释**。例如： 
 
@@ -689,7 +687,7 @@ env DSL目前支持的所有资源、参数、函数如下：
 3. 通过函数名描述测试的具体内容，例如`useIpRangeUuidWithStartBeyondTheEndIp`、`testStopVm`。
 4. 如果名字太长，英语中的一些介词可以省略，例如`useIpRangeUuidWithStartBeyondTheEndIp`可以省掉`with`、`the`变成`useIpRangeUuidStartBeyondEndIp`。
 
-#### 每个测试函数只包含一个测试场景
+####  4.4.2. <a name='-1'></a>每个测试函数只包含一个测试场景
 
 测试场景应该进行细粒度分割，保证每个函数中只有一个测试场景，方便阅读，例如下面这个例子只测试停止VM一个场景：
 
@@ -735,7 +733,7 @@ env DSL目前支持的所有资源、参数、函数如下：
     }
 ```
 
-#### 调用API
+####  4.4.3. <a name='API'></a>调用API
 
 Integreation Test中大部分时候是基于API对具体场景进行测试。所有测试用例必须使用ZStack Java SDK调用API，任何其他形式都是禁止的（例如通过CloudBus发API Message）。为了方便API调用，Integreation Test将所有Java SDK封装成了API DSL。例如使用SDK启动一个云主机，写法为：
 
@@ -761,7 +759,7 @@ API DSL会自动检查返回值，如果error不为空则assert异常。
 
 >API DSL的函数命名方式很简单，将SDK对应类名的*Action*去掉，并且首字母小写就是对应的函数名。例如StartVmInstanceAction对应startVmInstance。使用Intellij等IDE输入函数名时又自动提示和补全。由于API DSL会自动检查返回值，如果返回error是预期行为，则不能使用API DSL，而要使用SDK。
 
-#### 通过assert来验证测试结果
+####  4.4.4. <a name='assert'></a>通过assert来验证测试结果
 
 测试用例在验证测试结果的时候可以使用groovy的assert功能来验证结果，例如：
 
@@ -787,7 +785,7 @@ assert freeIps.size() == 10
 	at org.zstack.testlib.EnvSpec$create.call(Unknown Source) ~[?:?]
 ```
 
-#### 模拟agent行为
+####  4.4.5. <a name='agent'></a>模拟agent行为
 
 ZStack Integreation Test最核心功能是通过基于Jetty的模拟器模拟真实环境下物理设备上安装的agent，例如模拟物理机上安装的KVM agent。当测试的场景涉及到后端agent调用时，我们需要捕获这些HTTP请求并进行验证，也可以伪造agent返回测试API逻辑。
 
@@ -878,7 +876,7 @@ def handler = { Object response, HttpEntity<String> entity, EnvSpec spec ->
 }
 ```
 
-#### 模拟HTTP错误
+####  4.4.6. <a name='HTTP'></a>模拟HTTP错误
 
 我们可以在`simulator()`和`afterSimulator()`函数中抛出`HttpError`异常模拟HTTP错误，例如：
 
@@ -888,7 +886,7 @@ env.simulator(KVMConstant.KVM_START_VM_PATH) {
 }
 ```
 
-#### 捕获消息
+####  4.4.7. <a name='-1'></a>捕获消息
 
 我们可以用`EnvSpec.message()`捕获一个消息，并模拟消息的行为，例如：
 
@@ -947,7 +945,7 @@ def handler = { Message msg, CloudBus bus ->
 }
 ```
 
-#### 执行多个测试场景
+####  4.4.8. <a name='-1'></a>执行多个测试场景
 
 用例通常包含多个测试场景，执行时应该按顺序包含在`EnvSpec.create()`函数接收的Closure中，例如:
 
@@ -964,7 +962,7 @@ void test() {
 }
 ```
 
-### 销毁测试环境：clean()
+###  4.5. <a name='clean'></a>销毁测试环境：clean()
 
 每个测试用例都应该在`clean()`函数中销毁在`environment()`中构建的`EnvSpec`对象，例如：
 
@@ -977,7 +975,7 @@ void clean() {
 
 >测试用例单独执行时`clean()`不会被调用，以留存数据库环境供手动分析
 
-## Test Suite 
+##  5. <a name='TestSuite'></a>Test Suite 
 
 测试用例可以单独执行，也可以放在test suite一起执行。test suite的作用是只启动一次JVM和ZStack环境就运行所有测试用例，大大减少测试时间。例如：
 
@@ -1019,7 +1017,7 @@ test suite的整体结构跟测试用例类似，不同点在于：
 
 测试用例必须保证跟test suite加载相同的服务和组件，以保证用例单独执行和在test suite中执行时ZStack运行的组件和服务完全相同。故测试用例应该跟test suite有相同` setup()`函数。
 
-### 运行Test Suite
+###  5.1. <a name='TestSuite-1'></a>运行Test Suite
 
 运行test suite方法跟运行单个测试用例一样：
 
@@ -1027,7 +1025,7 @@ test suite的整体结构跟测试用例类似，不同点在于：
 mvn test -Dtest=GetFreeIpTest
 ```
 
-### 指定Test Suite输出结果目录
+###  5.2. <a name='TestSuite-1'></a>指定Test Suite输出结果目录
 
 可以使用`-DresultDir`参数指定test Suite输出结果目录，例如：
 
@@ -1052,7 +1050,7 @@ mvn test -Dtest=GetFreeIpTest -DresultDir=/tmp
 >所有文件的内容均为JSON格式
 
 
-### 测试用例间共享env DSL 
+###  5.3. <a name='envDSL-1'></a>测试用例间共享env DSL 
 
 相同test suite中的测试用例常常需要共享相同的env DSL，则可以通过一个类的static函数共享，例如：
 
@@ -1192,9 +1190,9 @@ test a VM's start/stop/reboot/destroy/recover operations
 上例中`OneVmBasicEnv`类中包含了一个公共的env DSL，`OneVmBasicLifeCycleCase`用例在`environment()`函数中通过`OneVmBasicEnv.env()`构建了一个EnvSpec对象。
 
 
-## Cookbooks
+##  6. <a name='Cookbooks'></a>Cookbooks
 
-### 如何在env DSL定义资源的时候指定其UUID
+###  6.1. <a name='envDSLUUID'></a>如何在env DSL定义资源的时候指定其UUID
 
 可以通过`resourceUuid`参数为env DSL定义的资源指定UUID，例如：
 
@@ -1207,7 +1205,7 @@ env = env {
 }
 ```
 
-### 如何在获得env DSL中定义的资源的spec
+###  6.2. <a name='envDSLspec'></a>如何在获得env DSL中定义的资源的spec
 
 env DSL中定义的资源可以通过名字和UUID两种方式引用。例如：
 
@@ -1228,7 +1226,7 @@ env DSL描述资源时应该为每个资源赋予一个全局唯一的名字，�
 
 >注意：SDK中的inventory类命名跟ZStack header package中的inventory类命名一样，因为SDK是通过ZStack源码生成的。在写测试用时，应注意不要错误的import了header package中的inventory类而引发类型错误。测试用例应该只使用SDK中的inventory类。
 
-### 如何获取已加载的组件
+###  6.3. <a name='-1'></a>如何获取已加载的组件
 
 可以通过`bean()`函数获得加载的ZStack组件，例如：
 
@@ -1240,7 +1238,7 @@ void test() {
 }
 ```
 
-### DatabaseFacade.findByUuid() 快捷函数
+###  6.4. <a name='DatabaseFacade.findByUuid'></a>DatabaseFacade.findByUuid() 快捷函数
 
 可以通过`dbFindByUuid()`函数方便的通过UUID查询一个资源的数据库VO对象，例如：
 
@@ -1261,7 +1259,7 @@ void testStartVm() {
 }
 ```
 
-### 如何清理加载的simulator/message的handler
+###  6.5. <a name='simulatormessagehandler'></a>如何清理加载的simulator/message的handler
 
 可以直接调用下列函数清除前面测试函数加载的simulator或message加载的handler:
 
@@ -1274,7 +1272,7 @@ env.cleanAfterSimulatorHandlers()
 env.cleanMessageHandlers()
 ```
 
-### JSON快捷函数
+###  6.6. <a name='JSON'></a>JSON快捷函数
 
 可以直接使用`json()`函数将json字符串转换成对象：
 
