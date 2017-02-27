@@ -888,14 +888,14 @@ env.simulator(KVMConstant.KVM_START_VM_PATH) {
 
 #### 捕获消息
 
-我们可以用`message()`捕获一个消息，并模拟消息的行为，例如：
+我们可以用`EnvSpec.message()`捕获一个消息，并模拟消息的行为，例如：
 
 ```groovy
 @Override
 void test() {
     ErrorFacade errf = bean(ErrorFacade.class)
 
-    message(StartNewCreatedVmInstanceMsg.class) { StartNewCreatedVmInstanceMsg msg, CloudBus bus ->
+    env.message(StartNewCreatedVmInstanceMsg.class) { StartNewCreatedVmInstanceMsg msg, CloudBus bus ->
         def reply = new MessageReply()
         reply.setError(errf.stringToOperationError("on purpose"))
         bus.reply(msg, reply)
@@ -1257,4 +1257,28 @@ void testStartVm() {
     VmInstanceVO vmvo = dbf.findByUuid(cmd.vmInstanceUuid, VmInstanceVO.class)
     assert vmvo.state == VmInstanceState.Running
 }
+```
+
+### 如何清理加载的simulator/message的handler
+
+可以直接调用下列函数清除前面测试函数加载的simulator或message加载的handler:
+
+```groovy
+// env为EnvSpec对象
+
+env.cleanSimulatorAndMessageHandlers()
+env.cleanSimulatorHandlers()
+env.cleanAfterSimulatorHandlers()
+env.cleanMessageHandlers()
+```
+
+### JSON快捷函数
+
+可以直接使用`json()`函数将json字符串转换成对象：
+
+```groovy
+        env.afterSimulator(FlatUserdataBackend.RELEASE_USER_DATA) { rsp, HttpEntity<String> e ->
+            cmd = json(e.body, FlatUserdataBackend.ReleaseUserdataCmd.class)
+            return rsp
+        }
 ```
