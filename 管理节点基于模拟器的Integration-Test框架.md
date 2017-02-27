@@ -1288,14 +1288,25 @@ env.cleanMessageHandlers()
 
 新的测试用例都应该加到`test/src/test/groovy/org/zstack/test/integration/`目录，目前已定义如下几大类test suite：
 
+1. **org.zstack.test.integration.configuration.ConfigurationTest.groovy**:
 
-|TestSuite | 描述|
-|----------|--------|
-|**org.zstack.test.integration.configuration.ConfigurationTest.groovy** | 所有配置相关的测试，包括instance offering, disk offering，global config的通用API|
-|**org.zstack.test.integration.kvm.KvmTest.groovy** | 所有跟zone、cluster、host、host allocator、vm相关的通用测试|
-|**org.zstack.test.integration.network.NetworkTest.groovy** | 除网络服务外（例如eip）的所有跟l2、l3网络，ip range相关的测试|
-|**org.zstack.test.integration.networkservice.provider.NetworkServiceProviderTest.groovy**|所有跟网络服务(eip，dhcp等）相关的测试|
-|**org.zstack.test.integration.storage.StorageTest.groovy**|所有跟存储相关的测试，包括primary storage、backup storage、volume、volume snapshot|
+   所有配置相关的测试，包括instance offering, disk offering，global config的通用API
+
+2. **org.zstack.test.integration.kvm.KvmTest.groovy**:
+
+   所有跟zone、cluster、host、host allocator、vm相关的通用测试
+
+3. **org.zstack.test.integration.network.NetworkTest.groovy**:
+
+   除网络服务外（例如eip）的所有跟l2、l3网络，ip range相关的测试
+
+4. **org.zstack.test.integration.networkservice.provider.NetworkServiceProviderTest.groovy**:
+
+   所有跟网络服务(eip，dhcp等）相关的测试
+
+5. **org.zstack.test.integration.storage.StorageTest.groovy**:
+
+   所有跟存储相关的测试，包括primary storage、backup storage、volume、volume snapshot
 
 下图包含所有已定义测试目录分类：
 ```
