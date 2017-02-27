@@ -32,6 +32,8 @@
   - [如何在获得env DSL中定义的资源的spec](#%E5%A6%82%E4%BD%95%E5%9C%A8%E8%8E%B7%E5%BE%97env-dsl%E4%B8%AD%E5%AE%9A%E4%B9%89%E7%9A%84%E8%B5%84%E6%BA%90%E7%9A%84spec)
   - [如何获取已加载的组件](#%E5%A6%82%E4%BD%95%E8%8E%B7%E5%8F%96%E5%B7%B2%E5%8A%A0%E8%BD%BD%E7%9A%84%E7%BB%84%E4%BB%B6)
   - [DatabaseFacade.findByUuid() 快捷函数](#databasefacadefindbyuuid-%E5%BF%AB%E6%8D%B7%E5%87%BD%E6%95%B0)
+  - [如何清理加载的simulator/message的handler](#%E5%A6%82%E4%BD%95%E6%B8%85%E7%90%86%E5%8A%A0%E8%BD%BD%E7%9A%84simulatormessage%E7%9A%84handler)
+  - [JSON快捷函数](#json%E5%BF%AB%E6%8D%B7%E5%87%BD%E6%95%B0)
 
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
 
