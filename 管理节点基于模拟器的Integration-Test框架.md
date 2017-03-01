@@ -758,7 +758,9 @@ VmInstanceInventory inv = startVmInstance {
 
 API DSL会自动检查返回值，如果error不为空则assert异常。
 
->API DSL的函数命名方式很简单，将SDK对应类名的*Action*去掉，并且首字母小写就是对应的函数名。例如StartVmInstanceAction对应startVmInstance。使用Intellij等IDE输入函数名时又自动提示和补全。由于API DSL会自动检查返回值，如果返回error是预期行为，则不能使用API DSL，而要使用SDK。
+>API DSL的函数命名方式很简单，将SDK对应类名的*Action*去掉，并且首字母小写就是对应的函数名。例如StartVmInstanceAction对应startVmInstance。使用Intellij等IDE输入函数名时又自动提示和补全。
+
+**由于API DSL会自动检查返回值，如果返回error是预期行为，则不能使用API DSL，而要使用SDK。**
 
 #### 4.4.4. 通过assert来验证测试结果
 
