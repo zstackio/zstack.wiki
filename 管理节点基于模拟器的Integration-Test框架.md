@@ -35,6 +35,7 @@
     - [JSON快捷函数](#json快捷函数)
     - [应该在哪里修改Global Config](#应该在哪里修改global-config)
     - [如何重建一个被删除的资源，该资源是用`environment()`构造的](#如何重建一个被删除的资源该资源是用environment构造的)
+    - [获得一个资源的inventory对象](#获得一个资源的inventory对象)
     - [新的测试用例应该加到哪儿](#新的测试用例应该加到哪儿)
 
 <!-- /TOC -->
@@ -1330,6 +1331,32 @@ env.cleanMessageHandlers()
 ```
 
 `EnvSpec.recreate()`会重建资源以及它的子资源。
+
+### 获得一个资源的inventory对象
+
+可以直接通过`EnvSpec.inventoryByName()`获得一个已创建资源的inventory对象(org.zstack.sdk.xxxInventory, 例如org.zstack.sdk.ImageInventory)。举例：
+
+```groovy
+/*
+EnvSpec env = env {
+        zone {
+            name = "zone"
+        }
+
+        sftpBackupStorage {
+            name = "sftp"
+            url = "/sftp"
+
+            image {
+                name = "image"
+                url = "http://zstack.org/download/image.qcow2"
+            }
+        }
+}
+*/
+
+ImageInventory image = env.inventoryByName("image")
+```
 
 ### 新的测试用例应该加到哪儿
 
