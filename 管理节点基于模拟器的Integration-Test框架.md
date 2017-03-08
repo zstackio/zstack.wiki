@@ -1005,11 +1005,7 @@ class GetFreeIpTest extends Test {
 
     @Override
     void test() {
-        runSubCases([
-                new OneL3OneIpRangeNoIpUsed(),
-                new OneL3OneIpRangeSomeIpUsed(),
-                new OneL3TwoIpRanges()
-        ])
+        runSubCases()
     }
 }
 ```
@@ -1022,6 +1018,8 @@ test suite的整体结构跟测试用例类似，不同点在于：
 4. test suite没有`clean()`函数
 
 测试用例必须保证跟test suite加载相同的服务和组件，以保证用例单独执行和在test suite中执行时ZStack运行的组件和服务完全相同。故测试用例应该跟test suite有相同` setup()`函数。
+
+**`runSubCases()`运行时会自动搜索该test suite所在package以及子package的所有测试用例，无需程序员显示指定。**
 
 ### 运行Test Suite
 
