@@ -1,4 +1,5 @@
 **目录**
+
 <!-- TOC -->
 
 - [前言](#前言)
@@ -36,6 +37,7 @@
     - [应该在哪里修改Global Config](#应该在哪里修改global-config)
     - [如何重建一个被删除的资源，该资源是用`environment()`构造的](#如何重建一个被删除的资源该资源是用environment构造的)
     - [获得一个资源的inventory对象](#获得一个资源的inventory对象)
+    - [使用`retryInSecs`和`retryInMillis`检验异步操作结果](#使用retryinsecs和retryinmillis检验异步操作结果)
     - [新的测试用例应该加到哪儿](#新的测试用例应该加到哪儿)
 
 <!-- /TOC -->
@@ -1355,6 +1357,22 @@ EnvSpec env = env {
 
 ImageInventory image = env.inventoryByName("image")
 ```
+
+### 使用`retryInSecs`和`retryInMillis`检验异步操作结果
+
+当某些操作异步执行时（例如删除虚拟机后，归还磁盘容量的就是异步操作），我们需要等待一段时间确保异步操作完成再检验结果，可以使用`retryInXxx`函数不断检测异步操作是否完成，具体使用方式见下例：
+
+```groovy
+    boolean ret = retryInSecs(3, 1) {
+        // 在这里执行操作结果检测
+        // 检测成功返回true，则retryInSecs会直接返回true，表示检测成功；
+        // 返回false，retryInSecs会sleep指定interval后（第二个参数，这里为1s）后再次执行该检测函数。
+        // 如果在指定间隔时间（第一个参数，这里为3s)检测函数都返回false，retryInSecs返回false，表示检测失败
+        return true
+    }
+```
+
+同样可以用`retryInMillis()`进行毫秒级的循环检测。
 
 ### 新的测试用例应该加到哪儿
 
