@@ -44,7 +44,8 @@ reply.setError(operr("appliance vm[uuid:%s] is in status of %s that cannot make 
 ```java
 import static org.zstack.core.Platform.operr;
 
-throw new ApiMessageInterceptionException(argerr("cannot add ceph backup storage, there has been some ceph backup       storage using mon[hostnames:%s]", existing));
+throw new ApiMessageInterceptionException(argerr("cannot add ceph backup storage," +
+    "there has been some ceph backup storage using mon[hostnames:%s]", existing));
 ```
 `argerr()`原型为：`public static ErrorCode argerr(String fmt, Object...args)`
 
@@ -63,15 +64,19 @@ throw new ApiMessageInterceptionException(argerr("cannot add ceph backup storage
 
 > i18n目的是给不同语言用户本语种的错误提示。内部错误属于程序错误，用户遇到后应提交错误给开发者debug，故无需翻译，统一使用英文。
 
+`inerr()`原型跟`operr()`一样。
+
 ### 通用函数err()
 
-前面几种便捷函数对常用错误做了封装，对于自定义错误，和没有便捷函数的错误，可以使用通用的`err()`函数生成带i18n支持的`ErrorCode`对象。例如将`operr()`一节例子用`err()`函数改写：
+前面几种便捷函数对常用错误做了封装，对于自定义错误和没有便捷函数的错误，可以使用通用的`err()`函数生成带i18n支持的`ErrorCode`对象。例如将`operr()`一节例子用`err()`函数改写：
 
 ```java
 import static org.zstack.core.Platform.err;
 import org.zstack.header.errorcode.SysErrors;
 
-reply.setError(err(SysErrors.OPERATION_ERROR, "appliance vm[uuid:%s] is in status of %s that cannot make http call      to %s", self.getUuid(), getSelf().getStatus(), msg.getPath()));
+reply.setError(err(SysErrors.OPERATION_ERROR, "appliance vm[uuid:%s] is" +
+    "in status of %s that cannot make http call to %s",
+    self.getUuid(), getSelf().getStatus(), msg.getPath()));
 ```
 
 `err()`原型为：`public static ErrorCode err(Enum errCode, String fmt, Object...args)`。
@@ -83,7 +88,8 @@ reply.setError(err(SysErrors.OPERATION_ERROR, "appliance vm[uuid:%s] is in statu
 ```java
 import static org.zstack.core.Platform.i18n;
 
-String details = i18n("current vm instance state[%s] doesn't allow to proceed message[%s], allowed states are %s",      currentState, msg.getMessageName(), checker.getStatesForOperation(msg.getMessageName()))
+String details = i18n("current vm instance state[%s] doesn't allow to proceed message[%s], allowed states are %s",
+currentState, msg.getMessageName(), checker.getStatesForOperation(msg.getMessageName()))
 ```
 
 `i18n()`原型为：`public static String i18n(String str, Object...args)`。
@@ -106,6 +112,7 @@ ZStack用一个JSON文件(conf/i18n.json)文件存放i18n翻译信息，每个�
 "fileName": "src/main/java/org/zstack/appliancevm/ApplianceVmBase.java"
 }
 ```
+**注意如果词条带参数，`{0}, {1}`用于参数替换，其中的数字表示是第几个参数。**
 
 条目的字段定义如下：
 
@@ -116,13 +123,25 @@ ZStack用一个JSON文件(conf/i18n.json)文件存放i18n翻译信息，每个�
 - line: 词条在源文件中的行号
 - fileName: 词条所在的源文件
 
-`conf/i18n.json`是通过运行`./runMavenProfile i18njson`命令自动生成的。
+`conf/i18n.json`是通过运行
+
+```shell
+./runMavenProfile i18njson
+```
+
+命令自动生成的。
 
 ### 生成最终的i18n properties文件
 
-当`conf/i18n.json`中的词条的所有语言支持都已经翻译完毕后，运行`./runMavenProfile i18n`生成最终i18n properties文件，这些文件才是被ZStack直接使用了i18n支持文件。生成的文件位于`conf/i18n`目录，目前只支持英文和中文两种语言。
+当`conf/i18n.json`中的词条的所有语言支持都已经翻译完毕后，运行
 
-生成的properties文件中的词条实例如下：
+```shell
+./runMavenProfile i18n
+```
+
+生成最终i18n properties文件，这些文件才是被ZStack直接使用了i18n支持文件。生成的文件位于`conf/i18n`目录，目前只支持英文和中文两种语言。
+
+生成的properties文件中的词条示例如下：
 
 ```
 # at: src/main/java/org/zstack/appliancevm/ApplianceVmBase.java:126
