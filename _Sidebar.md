@@ -2,6 +2,7 @@
 
 - [使用While类写异步循环](https://github.com/zstackio/zstack/wiki/%E4%BD%BF%E7%94%A8While%E7%B1%BB%E5%86%99%E5%BC%82%E6%AD%A5%E5%BE%AA%E7%8E%AF)
 - [数据库操作](https://github.com/zstackio/zstack/wiki/%E6%95%B0%E6%8D%AE%E5%BA%93%E6%93%8D%E4%BD%9C)
+- [ErrorCode和i18n支持](https://github.com/zstackio/zstack/wiki/ErrorCode%E5%92%8Ci18n%E6%94%AF%E6%8C%81)
 
 
 **测试**
