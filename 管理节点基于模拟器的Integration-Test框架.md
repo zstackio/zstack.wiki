@@ -1,5 +1,4 @@
 **目录**
-
 <!-- TOC -->
 
 - [前言](#前言)
@@ -38,9 +37,11 @@
     - [如何重建一个被删除的资源，该资源是用`environment()`构造的](#如何重建一个被删除的资源该资源是用environment构造的)
     - [获得一个资源的inventory对象](#获得一个资源的inventory对象)
     - [使用`retryInSecs`和`retryInMillis`检验异步操作结果](#使用retryinsecs和retryinmillis检验异步操作结果)
+    - [获取Test Suite测试用例列表](#获取test-suite测试用例列表)
     - [新的测试用例应该加到哪儿](#新的测试用例应该加到哪儿)
 
 <!-- /TOC -->
+
 ## 前言
 
 作为产品型的IaaS项目，ZStack非常重视测试，我们要求每个功能、用户场景都有对应的测试用例覆盖。ZStack的测试有多种维度，本文介绍后端Java开发人员使用的基于模拟器的Integration Test框架。
@@ -1373,6 +1374,30 @@ ImageInventory image = env.inventoryByName("image")
 ```
 
 同样可以用`retryInMillis()`进行毫秒级的循环检测。
+
+### 获取Test Suite测试用例列表
+
+运行test suite时指定`-Dlist`参数可以获取测试用例列表，例如：
+
+```shell
+mvn test -Dtest=KvmTest -Dlist
+```
+
+列表输出在对应test suite结果目录的`cases`文件中，例如：
+
+```shell
+[root@localhost:/root/zstack/test]# cat zstack-integration-test-result/org_zstack_test_integration_kvm_KvmTest/cases 
+org.zstack.test.integration.kvm.host.HostStateCase
+org.zstack.test.integration.kvm.status.MaintainHostCase
+org.zstack.test.integration.kvm.vm.VmConsoleCase
+org.zstack.test.integration.kvm.hostallocator.LeastVmPreferredAllocatorCase
+org.zstack.test.integration.kvm.vm.VmGCCase
+org.zstack.test.integration.kvm.vm.OneVmBasicLifeCycleCase
+org.zstack.test.integration.kvm.globalconfig.KvmGlobalConfigCase
+org.zstack.test.integration.kvm.vm.UpdateVmCase
+org.zstack.test.integration.kvm.status.DBOnlyCase
+org.zstack.test.integration.kvm.capacity.CheckHostCapacityWhenAddHostCase
+```
 
 ### 新的测试用例应该加到哪儿
 
