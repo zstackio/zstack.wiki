@@ -1,4 +1,5 @@
 **目录**
+
 <!-- TOC -->
 
 - [前言](#前言)
@@ -38,6 +39,7 @@
     - [获得一个资源的inventory对象](#获得一个资源的inventory对象)
     - [使用`retryInSecs`和`retryInMillis`检验异步操作结果](#使用retryinsecs和retryinmillis检验异步操作结果)
     - [获取Test Suite测试用例列表](#获取test-suite测试用例列表)
+    - [使用`-Dapipath`参数打印API调用的call graph](#使用-dapipath参数打印api调用的call-graph)
     - [新的测试用例应该加到哪儿](#新的测试用例应该加到哪儿)
 
 <!-- /TOC -->
@@ -1397,6 +1399,60 @@ org.zstack.test.integration.kvm.globalconfig.KvmGlobalConfigCase
 org.zstack.test.integration.kvm.vm.UpdateVmCase
 org.zstack.test.integration.kvm.status.DBOnlyCase
 org.zstack.test.integration.kvm.capacity.CheckHostCapacityWhenAddHostCase
+```
+
+### 使用`-Dapipath`参数打印API调用的call graph
+
+在运行一个测试用例时指定`-Dapipath`参数可以打印出用例运行中所有API（不包含读API，例如query/get API）引发的消息和HTTP RPC call，从而对每个API的call graph有个大致的了解。例如：
+
+```shell
+mvn  test -Dtest=OneVmBasicLifeCycleCase -Dapipath
+```
+
+用例运行成功并退出后，call graph文件生成在`zstack-integration-test-result/apipath`目录：
+
+```
+[root@localhost:/root/zstack/test/zstack-integration-test-result/apipath]# ls
+org_zstack_sdk_AddImageAction                         org_zstack_sdk_CreateDiskOfferingAction           org_zstack_sdk_DestroyVmInstanceAction
+org_zstack_sdk_AddIpRangeAction                       org_zstack_sdk_CreateInstanceOfferingAction       org_zstack_sdk_RebootVmInstanceAction
+org_zstack_sdk_AddKVMHostAction                       org_zstack_sdk_CreateL2NoVlanNetworkAction        org_zstack_sdk_RecoverVmInstanceAction
+org_zstack_sdk_AddLocalPrimaryStorageAction           org_zstack_sdk_CreateL3NetworkAction              org_zstack_sdk_StartVmInstanceAction
+org_zstack_sdk_AddSftpBackupStorageAction             org_zstack_sdk_CreateVirtualRouterOfferingAction  org_zstack_sdk_StopVmInstanceAction
+org_zstack_sdk_AttachNetworkServiceToL3NetworkAction  org_zstack_sdk_CreateVmInstanceAction
+org_zstack_sdk_CreateClusterAction                    org_zstack_sdk_CreateZoneAction
+
+[root@localhost:/root/zstack/test/zstack-integration-test-result/apipath]# cat org_zstack_sdk_CreateVmInstanceAction 
+(Message) org.zstack.header.vm.APICreateVmInstanceMsg --->
+(Message) org.zstack.header.vm.StartNewCreatedVmInstanceMsg --->
+(Message) org.zstack.header.allocator.DesignatedAllocateHostMsg --->
+(Message) org.zstack.header.storage.primary.AllocatePrimaryStorageMsg --->
+(Message) org.zstack.header.volume.CreateVolumeMsg --->
+(Message) org.zstack.header.network.l3.AllocateIpMsg --->
+(Message) org.zstack.header.volume.InstantiateRootVolumeMsg --->
+(Message) org.zstack.header.storage.primary.InstantiateRootVolumeFromTemplateOnPrimaryStorageMsg --->
+(Message) org.zstack.header.storage.primary.AllocatePrimaryStorageMsg --->
+(Message) org.zstack.storage.backup.sftp.GetSftpBackupStorageDownloadCredentialMsg --->
+(Message) org.zstack.network.service.virtualrouter.CreateVirtualRouterVmMsg --->
+(Message) org.zstack.appliancevm.StartNewCreatedApplianceVmMsg --->
+(Message) org.zstack.header.allocator.DesignatedAllocateHostMsg --->
+(Message) org.zstack.header.storage.primary.AllocatePrimaryStorageMsg --->
+(Message) org.zstack.header.volume.CreateVolumeMsg --->
+(Message) org.zstack.header.network.l3.AllocateIpMsg --->
+(Message) org.zstack.header.network.l3.AllocateIpMsg --->
+(Message) org.zstack.header.volume.InstantiateRootVolumeMsg --->
+(Message) org.zstack.header.storage.primary.InstantiateRootVolumeFromTemplateOnPrimaryStorageMsg --->
+(Message) org.zstack.header.storage.primary.AllocatePrimaryStorageMsg --->
+(Message) org.zstack.storage.backup.sftp.GetSftpBackupStorageDownloadCredentialMsg --->
+(Message) org.zstack.header.vm.CreateVmOnHypervisorMsg --->
+(HttpRPC) [url:http://localhost:8989/vm/start, cmd: org.zstack.kvm.KVMAgentCommands$StartVmCmd] --->
+(Message) org.zstack.appliancevm.ApplianceVmRefreshFirewallMsg --->
+(HttpRPC) [url:http://localhost:8989/appliancevm/refreshfirewall, cmd: org.zstack.appliancevm.ApplianceVmCommands$RefreshFirewallCmd] --->
+(Message) org.zstack.appliancevm.ApplianceVmRefreshFirewallMsg --->
+(HttpRPC) [url:http://localhost:8989/appliancevm/refreshfirewall, cmd: org.zstack.appliancevm.ApplianceVmCommands$RefreshFirewallCmd] --->
+(HttpRPC) [url:http://localhost:8989/init, cmd: org.zstack.network.service.virtualrouter.VirtualRouterCommands$InitCommand] --->
+(Message) org.zstack.header.vm.CreateVmOnHypervisorMsg --->
+(HttpRPC) [url:http://localhost:8989/vm/start, cmd: org.zstack.kvm.KVMAgentCommands$StartVmCmd] --->
+(Message) org.zstack.network.securitygroup.RefreshSecurityGroupRulesOnVmMsg
 ```
 
 ### 新的测试用例应该加到哪儿
