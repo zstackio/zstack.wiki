@@ -15,3 +15,4 @@
 **其它**
 - [通过zstack cli生成python的API bindings](https://github.com/zstackio/zstack/wiki/%E9%80%9A%E8%BF%87zstack-cli%E7%94%9F%E6%88%90python%E7%9A%84API-bindings)
 - [通过ApiId关联log](https://github.com/zstackio/zstack/wiki/%E9%80%9A%E8%BF%87ApiId%E5%85%B3%E8%81%94log)
+- [生成SDK](https://github.com/zstackio/zstack/wiki/%E7%94%9F%E6%88%90SDK)
