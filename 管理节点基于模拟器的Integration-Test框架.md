@@ -1,5 +1,4 @@
 **目录**
-
 <!-- TOC -->
 
 - [前言](#前言)
@@ -38,11 +37,13 @@
     - [如何重建一个被删除的资源，该资源是用`environment()`构造的](#如何重建一个被删除的资源该资源是用environment构造的)
     - [获得一个资源的inventory对象](#获得一个资源的inventory对象)
     - [使用`retryInSecs`和`retryInMillis`检验异步操作结果](#使用retryinsecs和retryinmillis检验异步操作结果)
+    - [从Test Suite log中提取单个case log](#从test-suite-log中提取单个case-log)
     - [获取Test Suite测试用例列表](#获取test-suite测试用例列表)
     - [使用`-Dapipath`参数打印API调用的call graph](#使用-dapipath参数打印api调用的call-graph)
     - [新的测试用例应该加到哪儿](#新的测试用例应该加到哪儿)
 
 <!-- /TOC -->
+
 
 ## 前言
 
@@ -1398,6 +1399,16 @@ ImageInventory image = env.inventoryByName("image")
 
 同样可以用`retryInMillis()`进行毫秒级的循环检测。
 
+### 从Test Suite log中提取单个case log
+
+Test Suite运行时会将所有case的log都输出到单个文件management-server.log中。当Suite有多个case时，要查看单个case的log非常不方便，我们可以用`grep`命令加`case=case_name`关键字将跟case相关的log提取出来，例如运行`NetworkTest` Test Suite后，我们可以用：
+
+```shell
+grep "case=OneVxlanNetworkLifeCycleCase" management-server.log > OneVxlanNetworkLifeCycleCase.log
+```
+
+将OneVxlanNetworkLifeCycleCase相关的log输出到OneVxlanNetworkLifeCycleCase.log文件中。
+
 ### 获取Test Suite测试用例列表
 
 运行test suite时指定`-Dlist`参数可以获取测试用例列表，例如：
@@ -1556,4 +1567,3 @@ org_zstack_sdk_CreateClusterAction                    org_zstack_sdk_CreateZoneA
                     ├── volume
                     └── volumesnapshot
 ```
-
