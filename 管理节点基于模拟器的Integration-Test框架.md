@@ -766,9 +766,30 @@ VmInstanceInventory inv = startVmInstance {
 
 API DSL会自动检查返回值，如果error不为空则assert异常。
 
+如果一个API失败的行为是期望的，可以用`expect`函数。`expect`的第一个参数可以是一个Throwable Class，也可以是一个Throwable Class的集合：
+
+```groovy
+    expect(RuntimeException.class) {
+        throw new RuntimeException("ok")
+    }
+
+    expect([CloudRuntimeException.class, IllegalArgumentException.class]) {
+        throw new RuntimeException("ok")
+    }
+
+    expect(AssertionError.class) {
+        VmInstanceInventory inv = startVmInstance {
+            uuid = "36c27e8ff05c4780bf6d2fa65700f22e"
+            sessionId = "583c56b6352d4399aac23295b1507506"
+        }
+    }
+```
+
+如果`expect`后的函数抛出的异常不是所期望的，`expect`本身则会抛出一个Exception导致测试失败。
+
 >API DSL的函数命名方式很简单，将SDK对应类名的*Action*去掉，并且首字母小写就是对应的函数名。例如StartVmInstanceAction对应startVmInstance。使用Intellij等IDE输入函数名时又自动提示和补全。
 
-**由于API DSL会自动检查返回值，如果返回error是预期行为，则不能使用API DSL，而要使用SDK。**
+**由于API DSL会自动检查返回值，如果返回error是预期行为并想对error进行检查，则不能使用API DSL，而要使用SDK。**
 
 #### 通过assert来验证测试结果
 
