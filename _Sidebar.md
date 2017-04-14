@@ -16,3 +16,4 @@
 - [通过zstack cli生成python的API bindings](https://github.com/zstackio/zstack/wiki/%E9%80%9A%E8%BF%87zstack-cli%E7%94%9F%E6%88%90python%E7%9A%84API-bindings)
 - [通过ApiId关联log](https://github.com/zstackio/zstack/wiki/%E9%80%9A%E8%BF%87ApiId%E5%85%B3%E8%81%94log)
 - [生成SDK](https://github.com/zstackio/zstack/wiki/%E7%94%9F%E6%88%90SDK)
+- [填写API文档模板并生成MarkDown文档](https://github.com/zstackio/zstack/wiki/%E5%A1%AB%E5%86%99API%E6%96%87%E6%A1%A3%E6%A8%A1%E6%9D%BF%E5%B9%B6%E7%94%9F%E6%88%90MarkDown%E6%96%87%E6%A1%A3)
