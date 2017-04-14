@@ -1407,14 +1407,6 @@ Test Suite运行时会将失败case的log以及当时的DB dump保存到`zstack-
 case.log  dbdump.sql
 ```
 
-Test Suite运行时会将所有case的log都输出到单个文件management-server.log中。当Suite有多个case时，要查看单个case的log非常不方便，我们可以用`grep`命令加`case=case_name`关键字将跟case相关的log提取出来，例如运行`NetworkTest` Test Suite后，我们可以用：
-
-```shell
-grep "case=OneVxlanNetworkLifeCycleCase" management-server.log > OneVxlanNetworkLifeCycleCase.log
-```
-
-将OneVxlanNetworkLifeCycleCase相关的log输出到OneVxlanNetworkLifeCycleCase.log文件中。
-
 ### 获取Test Suite测试用例列表
 
 运行test suite时指定`-Dlist`参数可以获取测试用例列表，例如：
