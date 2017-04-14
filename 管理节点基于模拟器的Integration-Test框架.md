@@ -37,7 +37,7 @@
     - [如何重建一个被删除的资源，该资源是用`environment()`构造的](#如何重建一个被删除的资源该资源是用environment构造的)
     - [获得一个资源的inventory对象](#获得一个资源的inventory对象)
     - [使用`retryInSecs`和`retryInMillis`检验异步操作结果](#使用retryinsecs和retryinmillis检验异步操作结果)
-    - [从Test Suite log中提取单个case log](#从test-suite-log中提取单个case-log)
+    - [查看失败case log](#查看失败case-log)
     - [获取Test Suite测试用例列表](#获取test-suite测试用例列表)
     - [使用`-Dapipath`参数打印API调用的call graph](#使用-dapipath参数打印api调用的call-graph)
     - [新的测试用例应该加到哪儿](#新的测试用例应该加到哪儿)
@@ -1399,7 +1399,13 @@ ImageInventory image = env.inventoryByName("image")
 
 同样可以用`retryInMillis()`进行毫秒级的循环检测。
 
-### 从Test Suite log中提取单个case log
+### 查看失败case log
+
+Test Suite运行时会将失败case的log以及当时的DB dump保存到`zstack-integration-test-result/TEST-SUITE-DIR/failureLogs/CASE-NAME`目录，例如
+```
+[root@localhost:/root/zstack/test]# ls zstack-integration-test-result/org_zstack_test_integration_network_NetworkTest/failureLogs/org_zstack_test_integration_network_vxlanNetwork_OneVxlanNetworkLifeCycleCase/
+case.log  dbdump.sql
+```
 
 Test Suite运行时会将所有case的log都输出到单个文件management-server.log中。当Suite有多个case时，要查看单个case的log非常不方便，我们可以用`grep`命令加`case=case_name`关键字将跟case相关的log提取出来，例如运行`NetworkTest` Test Suite后，我们可以用：
 
