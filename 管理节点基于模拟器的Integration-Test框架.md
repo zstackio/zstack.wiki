@@ -28,6 +28,7 @@
     - [测试用例间共享env DSL](#测试用例间共享env-dsl)
 - [Cookbooks](#cookbooks)
     - [如何在env DSL定义资源的时候指定其UUID](#如何在env-dsl定义资源的时候指定其uuid)
+    - [如何进行级联创建](#如何进行级联创建)
     - [如何在获得env DSL中定义的资源的spec](#如何在获得env-dsl中定义的资源的spec)
     - [如何获取已加载的组件](#如何获取已加载的组件)
     - [DatabaseFacade.findByUuid() 快捷函数](#databasefacadefindbyuuid-快捷函数)
@@ -1234,6 +1235,109 @@ env = env {
         name = "zone1"
     }
 }
+```
+### 如何进行级联创建
+
+在某些情况下，我们需要进行资源的级联创建，尤其在VCenter和混合云中，我们有大量的sync操作(同步外部资源)。例如：<br>
+在添加一个远程的DataCenter时，我们需要把该DataCenter下的所有VPC全部同步过来，而在同步每个VPC时，又需要把该VPC下的所有VRouter同步过来，同样的，在同步VRouter时，我们需要同步该VRouter下的所有RouterInterface以及RouteEntry等。<br>
+此时，我们要测试程序自动进行级联创建，但又需要传入VPC、VRouter、RouterInterface以及RouteEntry的相关参数以便模拟。因此我们不能写成以下形式(简化起见，我们只关注VPC和VRouter)：
+```groovy
+            DataCenterSpec dcSpec = dataCenter {
+                regionId = "cn-hangzhou"
+                type = "aliyun"
+                description = "createEcsEnv test"
+                dcName = "Test-Region-Name"
+                vpc = ecsVpc {
+                    vpcName = "Test-Vpc-Name"
+                    description = "Test-Vpc"
+                    cidrBlock = "192.168.0.0/16"
+                    vpcId = "Test-Vpc-Id"
+                    VRouterId = "Test-VRouter-Id"
+                    vrouter = vRouter {
+                        vrId = "Test-VRouter-Id"
+                        vRouterName = "Test-VRouter-Name"
+                        description = "Test-VRouter"
+                    }
+                }
+                postCreate {
+                    attachToOssBucket(ossSpeck.inventory.uuid)
+                }
+            }
+```
+写成以上形式会报错，因为测试程序在创建VRouter时，缺少vpcUuid。在创建VPC时，又缺少dataCenterUuid。<br>
+为解决级联创建的问题，我们引入参数"onlyDefine"，默认值为false。当需要级联创建时，我们只需把以上代码修改为
+```groovy
+            DataCenterSpec dcSpec = dataCenter {
+                regionId = "cn-hangzhou"
+                type = "aliyun"
+                description = "createEcsEnv test"
+                dcName = "Test-Region-Name"
+                vpc = ecsVpc {
+                    **onlyDefine = true**
+                    vpcName = "Test-Vpc-Name"
+                    description = "Test-Vpc"
+                    cidrBlock = "192.168.0.0/16"
+                    vpcId = "Test-Vpc-Id"
+                    VRouterId = "Test-VRouter-Id"
+                    vrouter = vRouter {
+                        **onlyDefine = true**
+                        vrId = "Test-VRouter-Id"
+                        vRouterName = "Test-VRouter-Name"
+                        description = "Test-VRouter"
+                    }
+                }
+                postCreate {
+                    attachToOssBucket(ossSpeck.inventory.uuid)
+                }
+            }
+```
+然后，在相应的Spec文件中，我们定义一个define函数，如：
+```groovy
+(in EcsVpcSpec.groovy)
+    @Override
+    SpecID define(String uuid) {
+        inventory = new EcsVpcInventory()
+        inventory.uuid = uuid
+        inventory.vpcName = vpcName
+        inventory.ecsVpcId = vpcId
+        inventory.cidrBlock = cidrBlock
+        inventory.description = description
+        inventory.vRouterId = VRouterId
+        inventory.status = "Available"
+
+        return id(inventory.vpcName, inventory.uuid)
+    }
+```
+以及
+```groovy
+(in VRouterSpec.groovy)
+    @Override
+    SpecID define(String uuid) {
+        inventory = new VpcVirtualRouterInventory()
+        inventory.uuid = uuid
+        inventory.vRouterName = vRouterName
+        inventory.description = description
+        inventory.vrId = vrId
+        return id(inventory.vRouterName, inventory.uuid)
+    }
+```
+如此以来，测试程序只会创建出相应的inventory，以便simulator使用，而不会去尝试写数据库。(写数据库操作应该由业务逻辑自行完成)如下：
+```groovy
+(in VRouterSpec.groovy)
+    private void setupSimulator() {
+        message(SyncVpcPropertyMsg.class) { SyncVpcPropertyMsg msg, CloudBus bus ->
+            SyncVpcPropertyReply reply = new SyncVpcPropertyReply()
+            def property = new EcsVpcProperty()
+            property.ecsVpcId = inventory.ecsVpcId
+            property.status = inventory.status
+            property.vpcName = inventory.vpcName
+            property.cidrBlock = inventory.cidrBlock
+            property.vRouterId = inventory.vRouterId
+            property.description = inventory.description
+            reply.setVpcs(Arrays.asList(property))
+            bus.reply(msg, reply)
+        }
+    }
 ```
 
 ### 如何在获得env DSL中定义的资源的spec
