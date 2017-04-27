@@ -1240,7 +1240,7 @@ env = env {
 
 在某些情况下，我们需要进行资源的级联创建，尤其在VCenter和混合云中，我们有大量的sync操作(同步外部资源)。例如：<br>
 在添加一个远程的DataCenter时，我们需要把该DataCenter下的所有VPC全部同步过来，而在同步每个VPC时，又需要把该VPC下的所有VRouter同步过来，同样的，在同步VRouter时，我们需要同步该VRouter下的所有RouterInterface以及RouteEntry等。<br>
-此时，我们要测试程序自动进行级联创建，但又需要传入VPC、VRouter、RouterInterface以及RouteEntry的相关参数以便模拟。因此我们不能写成以下形式(简化起见，我们只关注VPC和VRouter)：
+此时，我们要测试程序自动进行级联创建，但又需要传入VPC、VRouter、RouterInterface以及RouteEntry的相关参数以便模拟。因此我们**不能写成**以下形式(简化起见，我们只关注VPC和VRouter)：
 ```groovy
             DataCenterSpec dcSpec = dataCenter {
                 regionId = "cn-hangzhou"
