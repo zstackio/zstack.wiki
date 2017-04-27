@@ -1264,7 +1264,7 @@ env = env {
                 }
             }
 ```
-写成以上形式会报错，因为测试程序在创建VRouter时，缺少vpcUuid。在创建VPC时，又缺少dataCenterUuid。<br>
+写成以上形式会报错，其一是因为测试程序在创建VRouter时，缺少vpcUuid。在创建VPC时，又缺少dataCenterUuid。其二是因为vRouter和VPC的创建应该由业务逻辑自行完成，而不是用户手工创建<br>
 为解决级联创建的问题，我们引入参数"onlyDefine"，默认值为false。当需要级联创建时，我们只需把以上代码修改为
 ```groovy
             DataCenterSpec dcSpec = dataCenter {
