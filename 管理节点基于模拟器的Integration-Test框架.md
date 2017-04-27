@@ -1273,14 +1273,14 @@ env = env {
                 description = "createEcsEnv test"
                 dcName = "Test-Region-Name"
                 vpc = ecsVpc {
-                    **onlyDefine = true**
+                    onlyDefine = true   //注意这里设置了true
                     vpcName = "Test-Vpc-Name"
                     description = "Test-Vpc"
                     cidrBlock = "192.168.0.0/16"
                     vpcId = "Test-Vpc-Id"
                     VRouterId = "Test-VRouter-Id"
                     vrouter = vRouter {
-                        **onlyDefine = true**
+                        onlyDefine = true    //注意这里设置了true
                         vrId = "Test-VRouter-Id"
                         vRouterName = "Test-VRouter-Name"
                         description = "Test-VRouter"
@@ -1321,7 +1321,8 @@ env = env {
         return id(inventory.vRouterName, inventory.uuid)
     }
 ```
-如此以来，测试程序只会创建出相应的inventory，以便simulator使用，而不会去尝试写数据库。(写数据库操作应该由业务逻辑自行完成)如下：
+如此以来，测试程序就创建出了相应的inventory，以便simulator使用，而不会去尝试写数据库。(写数据库操作应该由业务逻辑自行完成)<br>
+测试程序在创建dataCenter的时候，若要同步VPC，那么会发出一个SyncVpcPropertyMsg，测试程序捕捉到后，可以对其进行如下模拟，此时由于inventory己经被define了，所以该simulator可以通过
 ```groovy
 (in VRouterSpec.groovy)
     private void setupSimulator() {
